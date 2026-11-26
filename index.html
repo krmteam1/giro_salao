@@ -1,896 +1,327 @@
-<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fbf0f2">
-<title>Agenda do Salão</title>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Marcellus&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#fbf0f2;--surface:#fffafb;--ink:#3a2530;--muted:#86707a;--line:#f0d9df;--accent:#a63a63;--accent-ink:#fff;--soft:#f7dfe6;--ok:#4f9582;--danger:#b3374f;--pay-pend-bg:#fbeecd;--pay-pend-ink:#7a5100;--pay-ok-bg:#d9efe5;--pay-ok-ink:#1f6a52;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1419;--surface:#2b1d24;--ink:#f8e9ee;--muted:#c0a5af;--line:#46313b;--accent:#e58bb0;--accent-ink:#2b1119;--soft:#3a2630;--ok:#7fd0b9;--danger:#ff9aae;--pay-pend-bg:#3a2c0f;--pay-pend-ink:#f2cf7e;--pay-ok-bg:#1d3a30;--pay-ok-ink:#8fe0c3;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1f1419;--surface:#2b1d24;--ink:#f8e9ee;--muted:#c0a5af;--line:#46313b;--accent:#e58bb0;--accent-ink:#2b1119;--soft:#3a2630;--ok:#7fd0b9;--danger:#ff9aae;--pay-pend-bg:#3a2c0f;--pay-pend-ink:#f2cf7e;--pay-ok-bg:#1d3a30;--pay-ok-ink:#8fe0c3;color-scheme:dark}
-*,*::before,*::after{box-sizing:inherit}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
-main{max-width:560px;margin:0 auto;padding:0 16px 150px}
-h1,h2,.date{font-family:Marcellus,Georgia,serif;font-weight:400}
-header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:14px 0 8px;z-index:5;border-bottom:1px solid var(--line)}
-h1{margin:0 0 6px;font-size:1rem;color:var(--accent);letter-spacing:.04em}
-h2{margin:18px 0 4px;font-size:1.6rem}
-.hint{color:var(--muted);margin:0 0 14px}
-.nav{display:flex;align-items:center;gap:8px}
-.date{flex:1;font-size:1.5rem;line-height:1.15;text-transform:capitalize}
-button,input,select,textarea{font:inherit;color:inherit}
-.ic{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.2rem;cursor:pointer}
-.link{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:8px 4px;white-space:nowrap;text-decoration:none}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px}
-.chips:empty{display:none}
-.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;cursor:pointer;display:flex;align-items:center;gap:6px}
-.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-.sum{color:var(--muted);margin:12px 0}
-.item{display:grid;grid-template-columns:62px 1fr;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;border-left-width:6px}
-.item.done{opacity:.6}
-.item.done .nm{text-decoration:line-through}
-.tm{font-weight:800;font-size:1.05rem;line-height:1.2}
-.tm small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
-.nm{font-weight:600}
-.meta{color:var(--muted);font-size:.9rem}
-.acts{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px;align-items:center}
-.acts a,.acts button{font-size:.9rem;font-weight:600;color:var(--accent);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:none}
-.acts .del{color:var(--danger)}
-.pay{display:inline-block;font-size:.68rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;white-space:nowrap}
-.pay.pend{background:var(--pay-pend-bg);color:var(--pay-pend-ink)}
-.pay.ok{background:var(--pay-ok-bg);color:var(--pay-ok-ink)}
-.empty{text-align:center;color:var(--muted);padding:36px 12px;border:1px dashed var(--line);border-radius:16px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:16px}
-.fld{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px}
-textarea.fld{resize:vertical;min-height:64px}
-label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.row{display:flex;gap:8px;margin-top:14px}
-.btn{flex:1;border-radius:12px;padding:13px;font-weight:800;border:1px solid var(--line);background:var(--surface);cursor:pointer}
-.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.btn:disabled{opacity:.6;cursor:wait}
-.err{color:var(--danger);font-weight:600;margin:10px 0 0;min-height:1.2em}
-.person{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
-.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
-.person>div:nth-child(2){flex:1;min-width:0}
-.grp{font-family:Marcellus,Georgia,serif;font-size:1.15rem;color:var(--accent);margin:20px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
-.svc{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 0;border-bottom:1px dashed var(--line)}
-.svc .pr{font-weight:800;text-align:right}
-.svc .meta{grid-column:1}
-.svc .acts{grid-column:1/-1;justify-content:flex-end;margin-top:2px}
-.svc.dn{opacity:.55}
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:14px 26px;font-weight:800;box-shadow:0 6px 18px rgba(120,30,70,.3);cursor:pointer;z-index:6}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:2px;justify-content:center;background:var(--surface);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));z-index:7}
-.tabs button{flex:1;max-width:170px;border:0;background:none;border-radius:999px;padding:11px 2px;font-weight:600;color:var(--muted);cursor:pointer;font-size:.78rem;white-space:nowrap}
-.tabs button[aria-selected="true"]{background:var(--soft);color:var(--accent)}
-dialog{border:0;border-radius:20px;padding:0;width:min(520px,calc(100% - 24px));background:var(--surface);color:var(--ink);max-height:92vh}
-dialog::backdrop{background:rgba(40,12,26,.5)}
-.sheet{padding:18px}
-.sheet h2{margin:0 0 6px;font-size:1.4rem}
-.brand{display:flex;align-items:center;gap:10px;margin:0 0 8px}
-.brand h1{margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:1.1rem}
-.logo{width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}
-.logo img{width:100%;height:100%;object-fit:cover}
-.logo:empty{display:none}
-.logo.big{width:84px;height:84px;font-size:2rem}
-.ic.sm{width:38px;height:38px;font-size:1rem}
-.seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg button{flex:1;min-width:84px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 8px;font-weight:600;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.seg .sw{flex:none;min-width:0;width:46px;height:46px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
-.seg .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
-.small{font-size:.9rem;padding:6px 0}
-.today{width:100%;margin:6px 0 2px;border:1px solid var(--accent);background:var(--soft);color:var(--accent);border-radius:12px;padding:11px;font-weight:800;cursor:pointer;display:flex;justify-content:center;align-items:center;gap:8px}
-.badge{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 9px;font-size:.85rem;min-width:24px;text-align:center}
-.badge:empty{display:none}
-.coffee{display:flex;justify-content:center;margin:8px 0 0}
-.coffee a{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600;color:var(--accent);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:9px 16px;text-decoration:none}
-.credit{text-align:center;color:var(--muted);font-size:.8rem;margin:20px 0 0}
-[hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.home-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 0 10px;gap:6px}
-.home-hero .logo{width:64px;height:64px;font-size:1.6rem}
-.home-hero h2{margin:0;font-size:1.7rem}
-.home-hero p{color:var(--muted);margin:0;font-size:.95rem}
-.home-hero .name{color:var(--accent);font-weight:600}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
-.stat .v{font-family:Marcellus,Georgia,serif;font-size:1.7rem;color:var(--accent);line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stat .l{color:var(--muted);font-size:.8rem;margin-top:4px}
-.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 16px}
-.hbtn{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:104px;transition:transform .06s}
-.hbtn:active{transform:scale(.98)}
-.hbtn .ic2{font-size:1.5rem;line-height:1}
-.hbtn .t{font-weight:800;margin-top:2px}
-.hbtn .d{color:var(--muted);font-size:.78rem}
-.hbtn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.hbtn.pri .d{color:var(--accent-ink);opacity:.85}
-#subBanner{margin:0 0 12px}
-#subBanner:empty{display:none}
-.banner{border-radius:14px;padding:12px 14px;font-size:.9rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line)}
-.banner.trial{background:var(--soft);color:var(--accent)}
-.banner.warn{background:var(--pay-pend-bg);color:var(--pay-pend-ink)}
-.banner.exp{background:var(--pay-pend-bg);color:var(--pay-pend-ink);border-color:var(--pay-pend-ink)}
-.banner.ok{background:var(--pay-ok-bg);color:var(--pay-ok-ink)}
-.banner .link{padding:0;font-size:.9rem;text-decoration:underline}
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-.plan{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
-.plan.rec{border-color:var(--accent);background:var(--soft)}
-.plan[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
-.plan .pn{font-weight:800;font-size:.9rem}
-.plan.rec .pn{color:var(--accent)}
-.plan .pv{font-family:Marcellus,Georgia,serif;font-size:1.5rem;color:var(--accent);margin:4px 0;line-height:1.1}
-.plan .pv small{font-size:.72rem;color:var(--muted);font-family:Figtree,sans-serif;font-weight:600}
-.plan .ps{font-size:.72rem;color:var(--muted);font-weight:600}
-.plan.rec .ps{color:var(--accent);font-weight:800}
-</style>
-</head>
-<body>
-<main>
-<section id="v-home" hidden>
-  <div class="home-hero">
-    <div class="logo big" id="logoHome"></div>
-    <h2>Olá! 👋</h2>
-    <p>Bem-vinda ao <span class="name" id="homeSalonName">seu salão</span></p>
-  </div>
-  <div id="subBanner"></div>
-  <div class="stats">
-    <div class="stat"><div class="v" id="homeCount">0</div><div class="l">horários hoje</div></div>
-    <div class="stat"><div class="v" id="homePend">R$ 0,00</div><div class="l">a receber hoje</div></div>
-  </div>
-  <button class="today" id="homeToday">Para hoje <span class="badge" id="homeTodayCount"></span></button>
-  <div class="grp" style="margin-top:26px">Acesso rápido</div>
-  <div class="home-grid" id="homeGrid">
-    <button class="hbtn pri" data-go="new"><span class="ic2">➕</span><span class="t">Novo horário</span><span class="d">Agendar cliente</span></button>
-    <button class="hbtn" data-go="agenda"><span class="ic2">📅</span><span class="t">Agenda</span><span class="d">Ver horários do dia</span></button>
-    <button class="hbtn" data-go="clientes"><span class="ic2">👥</span><span class="t">Clientes</span><span class="d">Contatos e WhatsApp</span></button>
-    <button class="hbtn" data-go="equipe"><span class="ic2">✂️</span><span class="t">Equipe</span><span class="d">Profissionais</span></button>
-    <button class="hbtn" data-go="precos"><span class="ic2">💰</span><span class="t">Preços</span><span class="d">Serviços e valores</span></button>
-    <button class="hbtn" data-go="perfil"><span class="ic2">⚙️</span><span class="t">Perfil</span><span class="d">Salão, Pix e tema</span></button>
-  </div>
-  <div class="coffee" style="margin-top:12px"><a href="https://livepix.gg/tvkrm/boas-vindas" target="_blank" rel="noopener noreferrer">☕ Ajude o desenvolvedor</a></div>
-</section>
-
-<section id="v-agenda" hidden>
-  <header>
-    <div class="brand">
-      <div class="logo" id="logo"></div>
-      <h1 id="brandName">Agenda do salão</h1>
-      <button class="ic sm" id="quickTheme" aria-label="Alternar entre tema claro e escuro">☾</button>
-    </div>
-    <div class="nav">
-      <button class="ic" id="prev" aria-label="Dia anterior">‹</button>
-      <div class="date" id="date"></div>
-      <button class="ic" id="next" aria-label="Próximo dia">›</button>
-    </div>
-    <button class="today" id="todayBtn">Para hoje <span class="badge" id="todayCount"></span></button>
-    <div class="chips" id="chips"></div>
-  </header>
-  <div class="sum" id="sum"></div>
-  <div id="list"></div>
-</section>
-
-<section id="v-equipe" hidden>
-  <h2>Equipe</h2>
-  <p class="hint">Cadastre quem atende no salão.</p>
-  <div class="card">
-    <label for="tName" style="margin-top:0">Nome</label>
-    <input class="fld" id="tName" autocomplete="off">
-    <label for="tRole">Função</label>
-    <input class="fld" id="tRole" autocomplete="off" placeholder="Ex.: cabeleireira, manicure">
-    <label for="tPhone">Telefone</label>
-    <input class="fld" id="tPhone" type="tel" inputmode="tel">
-    <p class="err" id="tErr" role="alert"></p>
-    <div class="row"><button class="btn" id="tCancel" hidden>Cancelar</button><button class="btn pri" id="tSave">Salvar profissional</button></div>
-  </div>
-  <div id="teamList"></div>
-</section>
-
-<section id="v-precos" hidden>
-  <h2>Tabela de preços</h2>
-  <p class="hint">Cadastre os serviços do salão com tempo e valor.</p>
-  <div class="card">
-    <label for="sName" style="margin-top:0">Serviço</label>
-    <input class="fld" id="sName" autocomplete="off">
-    <label for="sCat">Categoria</label>
-    <select class="fld" id="sCat"></select>
-    <div class="g2">
-      <div><label for="sDur">Duração (min)</label><input class="fld" id="sDur" type="number" min="5" step="5" inputmode="numeric"></div>
-      <div><label for="sPrice">Valor (R$)</label><input class="fld" id="sPrice" type="number" min="0" step="0.01" inputmode="decimal"></div>
-    </div>
-    <p class="err" id="sErr" role="alert"></p>
-    <div class="row"><button class="btn" id="sCancel" hidden>Cancelar</button><button class="btn pri" id="sSave">Salvar serviço</button></div>
-  </div>
-  <div id="svcList"></div>
-</section>
-
-<section id="v-clientes" hidden>
-  <h2>Clientes</h2>
-  <p class="hint">Os contatos são salvos automaticamente ao agendar. Use o botão de WhatsApp para falar direto.</p>
-  <input class="fld" id="cliSearch" placeholder="Buscar por nome ou telefone" autocomplete="off">
-  <div class="row" style="margin:10px 0 14px"><button class="btn pri" id="cliNew">+ Novo contato</button></div>
-  <div id="cliList"></div>
-</section>
-
-<section id="v-perfil" hidden>
-  <h2>Perfil do salão</h2>
-  <p class="hint">O nome e a logo aparecem no topo da agenda. Os dados de WhatsApp e Pix são usados nas mensagens.</p>
-  <div class="card">
-    <div style="display:flex;gap:14px;align-items:center">
-      <div class="logo big" id="logoBig"></div>
-      <div style="flex:1;min-width:0">
-        <label for="pLogo" style="margin-top:0">Logo do salão</label>
-        <input class="fld" id="pLogo" type="file" accept="image/*">
-        <button class="link small" id="pLogoRm" hidden>Remover logo</button>
-      </div>
-    </div>
-    <p class="err" id="pErr" role="alert" style="min-height:0;margin:6px 0 0"></p>
-    <label for="pName">Nome do salão</label>
-    <input class="fld" id="pName" autocomplete="off">
-    <label for="pWa">WhatsApp do salão</label>
-    <input class="fld" id="pWa" type="tel" inputmode="tel" placeholder="(11) 99999-9999">
-    <div class="row"><button class="btn pri" id="pSave">Salvar perfil</button></div>
-  </div>
-  <h2 style="font-size:1.3rem">Pagamentos</h2>
-  <div class="card">
-    <label for="pPix" style="margin-top:0">Chave Pix</label>
-    <input class="fld" id="pPix" placeholder="telefone, e-mail, CPF/CNPJ ou aleatória">
-    <label for="pPixName">Nome do titular do Pix</label>
-    <input class="fld" id="pPixName" autocomplete="off">
-    <label for="pPayNote">Observação na cobrança (opcional)</label>
-    <textarea class="fld" id="pPayNote" rows="3" placeholder="Ex.: envie o comprovante por aqui."></textarea>
-    <div class="row"><button class="btn pri" id="pPaySave">Salvar pagamento</button></div>
-  </div>
-  <h2 style="font-size:1.3rem">Assinatura</h2>
-  <div class="card">
-    <div id="subPerfilBox"></div>
-    <div class="row" style="margin-top:10px"><button class="btn pri" id="subOpen">Gerenciar assinatura</button></div>
-  </div>
-  <h2 style="font-size:1.3rem">Aparência</h2>
-  <div class="card">
-    <label style="margin-top:0">Modo</label>
-    <div class="seg" id="modeSeg">
-      <button data-mode="auto">Automático</button><button data-mode="light">Claro</button><button data-mode="dark">Escuro</button>
-    </div>
-    <label>Cor do tema</label>
-    <div class="seg" id="accSeg">
-      <button class="sw" data-acc="rosa" aria-label="Rosa" style="background:#a63a63"></button>
-      <button class="sw" data-acc="lavanda" aria-label="Lavanda" style="background:#7a4fb0"></button>
-      <button class="sw" data-acc="menta" aria-label="Menta" style="background:#2f8a76"></button>
-      <button class="sw" data-acc="dourado" aria-label="Dourado" style="background:#a9742a"></button>
-    </div>
-  </div>
-</section>
-<footer class="credit">Produzido por krm.org</footer>
-</main>
-
-<button class="fab" id="newBtn" hidden>+ Novo horário</button>
-<nav class="tabs" role="tablist" aria-label="Seções">
-  <button role="tab" data-tab="home" aria-selected="true">Início</button>
-  <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
-  <button role="tab" data-tab="equipe" aria-selected="false">Equipe</button>
-  <button role="tab" data-tab="precos" aria-selected="false">Preços</button>
-  <button role="tab" data-tab="clientes" aria-selected="false">Clientes</button>
-  <button role="tab" data-tab="perfil" aria-selected="false">Perfil</button>
-</nav>
-
-<dialog id="dlg">
-  <div class="sheet">
-    <h2>Novo horário</h2>
-    <label for="fName">Cliente</label>
-    <input class="fld" id="fName" autocomplete="off">
-    <label for="fPhone">Telefone com DDD</label>
-    <input class="fld" id="fPhone" type="tel" inputmode="tel">
-    <label for="fSvc">Serviço</label>
-    <select class="fld" id="fSvc"></select>
-    <label for="fPro">Profissional</label>
-    <select class="fld" id="fPro"></select>
-    <div class="g2">
-      <div><label for="fDate">Data</label><input class="fld" id="fDate" type="date"></div>
-      <div><label for="fTime">Horário</label><input class="fld" id="fTime" type="time" step="900"></div>
-    </div>
-    <div class="g2">
-      <div><label for="fDur">Duração (min)</label><input class="fld" id="fDur" type="number" min="5" step="5" inputmode="numeric"></div>
-      <div><label for="fPrice">Valor (R$)</label><input class="fld" id="fPrice" type="number" min="0" step="0.01" inputmode="decimal"></div>
-    </div>
-    <p class="err" id="err" role="alert"></p>
-    <div class="row"><button class="btn" id="cancel">Cancelar</button><button class="btn pri" id="save">Salvar horário</button></div>
-  </div>
-</dialog>
-
-<dialog id="dlgToday">
-  <div class="sheet">
-    <h2>Para hoje</h2>
-    <p class="hint" id="tdDate" style="text-transform:capitalize;margin-bottom:4px"></p>
-    <div class="sum" id="tdSum" style="margin:0 0 4px"></div>
-    <div id="tdBody"></div>
-    <div class="row"><button class="btn" id="tdClose">Fechar</button><button class="btn pri" id="tdGo">Ver na agenda</button></div>
-  </div>
-</dialog>
-
-<dialog id="dlgCli">
-  <div class="sheet">
-    <h2 id="cTitle">Novo contato</h2>
-    <label for="cName">Nome</label>
-    <input class="fld" id="cName" autocomplete="off">
-    <label for="cPhone">Telefone com DDD</label>
-    <input class="fld" id="cPhone" type="tel" inputmode="tel">
-    <p class="err" id="cErr" role="alert"></p>
-    <div class="row"><button class="btn" id="cCancel">Cancelar</button><button class="btn pri" id="cSave">Salvar contato</button></div>
-  </div>
-</dialog>
-
-<dialog id="dlgSub">
-  <div class="sheet">
-    <h2>Assinatura Pro</h2>
-    <p class="hint">Desbloqueie lembretes, cobranças e agradecimentos via WhatsApp.</p>
-    <div id="subStatusBox"></div>
-    <div class="plans" id="plansBox"></div>
-    <a class="btn pri" id="subBuy" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:12px;font-weight:800">Quero assinar pelo WhatsApp</a>
-    <label for="subCode" style="margin-top:14px">Código de ativação</label>
-    <input class="fld" id="subCode" placeholder="SALAO-PRO-20261231-K8M2QX-3B8N4Y" autocomplete="off" style="font-family:ui-monospace,monospace;letter-spacing:.02em">
-    <p class="hint" style="font-size:.8rem;margin:6px 0 0">Cada código só pode ser utilizado uma vez.</p>
-    <p class="err" id="subErr" role="alert"></p>
-    <div class="row"><button class="btn" id="subCancel">Fechar</button><button class="btn pri" id="subActivate">Ativar</button></div>
-  </div>
-</dialog>
-
-<script>
-/* =========================================================
-   CONFIGURAÇÃO COMERCIAL — edite aqui
-   ========================================================= */
-var TRIAL_DAYS = 7;
-var VENDEDOR_WA = '5511977246616';; /* ⚠️ TROQUE PELO SEU WHATSAPP */
-
-/* ⚠️ CONFIGURAÇÃO DO SUPABASE (JÁ PREENCHIDA COM SUA URL) */
-var SUPABASE_URL = 'https://xtyafdipyllttlyudjub.supabase.co';
-var SUPABASE_ANON = 'sb_publishable_RUj3ZWfebglS6FaopvaSUw_-k7-VYf7';
-
-var SUB_PLANS = [
-  { id:'MENSAL', label:'Mensal', price:15.00, period:'mês', days:30,  note:'Cancele quando quiser', rec:false },
-  { id:'ANUAL',  label:'Anual',  price:160.00, period:'ano', days:365, note:'Economize', rec:true }
-];
-/* ========================================================= */
-
-var KEY='agenda-salao-v3';
-var COLORS=['#a63a63','#4f9582','#c98a2e','#5b78c4','#8d5fb0','#c9604a'];
-var CATS=['Cabelo','Unhas','Sobrancelhas e cílios','Maquiagem','Estética facial','Estética corporal','Depilação','Barba','Outros'];
-var NONCE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-var st={appts:[],pros:[],svcs:[],clients:[]};
-try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.appts&&o.pros&&o.svcs)st=o}}catch(e){}
-st.clients=st.clients||[];
-st.profile=st.profile||{name:'',logo:''};
-['whatsapp','pixKey','pixName','payNote'].forEach(function(k){if(typeof st.profile[k]!=='string')st.profile[k]=''});
-st.theme=st.theme||{mode:'auto',accent:'rosa'};
-st.sub=st.sub||{trialStart:null,plan:null,until:null};
-st.redeemed=st.redeemed||[];
-if(!st.sub.trialStart){st.sub.trialStart=Date.now();save()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
-var day=iso(new Date()),filter='all',editP=null,editS=null,editC=null,tab='home';
-var selectedPlan = SUB_PLANS.filter(function(p){return p.rec})[0] || SUB_PLANS[0];
-function $(id){return document.getElementById(id)}
-function pad(n){return String(n).padStart(2,'0')}
-function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-function toMin(t){var a=t.split(':');return +a[0]*60+ +a[1]}
-function toHM(m){return pad(Math.floor(m/60))+':'+pad(m%60)}
-function dur(m){return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function brl(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
-function uid(){return 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
-function proById(id){return st.pros.filter(function(p){return p.id===id})[0]}
-function color(id){var i=st.pros.indexOf(proById(id));return i<0?'#9a8a90':COLORS[i%COLORS.length]}
-function shift(n){var p=day.split('-');day=iso(new Date(+p[0],+p[1]-1,+p[2]+n));renderAgenda()}
-function confirmBtn(b){if(b.dataset.armed)return true;b.dataset.armed='1';b.textContent='Confirmar';return false}
-function fmtDateBR(d){return d.split('-').reverse().join('/')}
-
-/* ---------- Assinatura ---------- */
-function trialEndMs(){return st.sub.trialStart+TRIAL_DAYS*864e5}
-function trialDaysLeft(){return Math.max(0,Math.ceil((trialEndMs()-Date.now())/864e5))}
-function subStatus(){
-  var now=Date.now();
-  if(st.sub.until&&st.sub.until>now)return 'active';
-  if(now<trialEndMs())return 'trial';
-  return 'expired';
-}
-function waEnabled(){return subStatus()!=='expired'}
-function gerarNonce(len){
-  var out='', buf=null;
-  if(window.crypto&&window.crypto.getRandomValues){buf=new Uint8Array(len);window.crypto.getRandomValues(buf)}
-  for(var i=0;i<len;i++){var r=buf?buf[i]:Math.floor(Math.random()*256);out+=NONCE_CHARS[r%NONCE_CHARS.length]}
-  return out;
-}
-function hash6(s){
-  var h=2166136261>>>0;
-  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
-  var out='';
-  for(var i=0;i<6;i++){out+=NONCE_CHARS[h%NONCE_CHARS.length];h=Math.floor(h/NONCE_CHARS.length)}
-  return out;
-}
-function gerarCodigo(plan,dataISO){
-  var d=String(dataISO).replace(/-/g,'');
-  var nonce=gerarNonce(6);
-  return 'SALAO-'+plan+'-'+d+'-'+nonce+'-'+hash6(plan+d+nonce);
-}
-function parseCode(raw){
-  var s=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
-  var m=s.match(/^SALAO-([A-Z]{2,8})-(\d{8})-([A-Z0-9]{6})-([A-Z0-9]{6})$/);
-  if(!m)return null;
-  return { full:s, plan:m[1], date:m[2], nonce:m[3], check:m[4] };
-}
-function validateLocal(raw){
-  var p=parseCode(raw);
-  if(!p)return {ok:false,msg:'Formato de código inválido.'};
-  if(hash6(p.plan+p.date+p.nonce)!==p.check)return {ok:false,msg:'Código inválido.'};
-  var until=new Date(+p.date.slice(0,4),+p.date.slice(4,6)-1,+p.date.slice(6,8));
-  if(until.getTime()<Date.now())return {ok:false,msg:'Este código expirou.'};
-  if(st.redeemed.indexOf(p.full)>=0)return {ok:false,msg:'Este código já foi utilizado.'};
-  return {ok:true,plan:p.plan,until:until.getTime(),full:p.full};
-}
-async function activateCode(raw){
-  var v=validateLocal(raw);
-  if(!v.ok)return v;
-
-  if(!SUPABASE_URL || !SUPABASE_ANON){
-    st.redeemed.push(v.full);
-    st.sub.plan=v.plan; st.sub.until=v.until; save();
-    return {ok:true,plan:v.plan,until:v.until};
+'sErr').textContent = 'Informe um valor válido';
+  
+  if (editingSvcIndex >= 0) {
+    ST.services[editingSvcIndex] = { name:n, time:t, price:p };
+    editingSvcIndex = -1;
+  } else {
+    ST.services.push({ name:n, time:t, price:p });
   }
-
-  try{
-    var res=await fetch(SUPABASE_URL+'/rest/v1/rpc/redeem_code',{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'apikey':SUPABASE_ANON,
-        'Authorization':'Bearer '+SUPABASE_ANON
-      },
-      body:JSON.stringify({p_code:v.full})
-    });
-    if(!res.ok) return {ok:false,msg:'Erro de conexão ('+res.status+'). Tente novamente.'};
-    var json=await res.json();
-    if(!json||json.ok!==true) return {ok:false,msg:(json&&json.msg)||'Código inválido ou já utilizado.'};
-    st.redeemed.push(v.full);
-    st.sub.plan=v.plan;
-    st.sub.until=new Date(json.until).getTime();
-    save();
-    return {ok:true,plan:v.plan,until:st.sub.until};
-  }catch(err){
-    return {ok:false,msg:'Sem conexão. Verifique a internet e tente novamente.'};
-  }
-}
-
-window._gerarCodigo=function(plan,dataISO){return gerarCodigo(plan,dataISO)};
-window._gerarPorDias=function(plan,dias){var d=new Date(Date.now()+dias*864e5);return gerarCodigo(plan,iso(d))};
-window._gerarLote=function(plan,dataISO,qtd){var arr=[];for(var i=0;i<(qtd||1);i++)arr.push(gerarCodigo(plan,dataISO));return arr.join('\n')};
-window._listarUsadosLocal=function(){return st.redeemed.slice()};
-
-function renderSubBanner(){
-  var el=$('subBanner');if(!el)return;
-  var s=subStatus();
-  if(s==='trial'){
-    var dLeft=trialDaysLeft();var cls=dLeft<=1?'warn':'trial';
-    var msg=dLeft>1?'🎁 Teste grátis: <b>'+dLeft+' dias</b> restantes':'⏰ <b>Último dia</b> do teste grátis';
-    el.innerHTML='<div class="banner '+cls+'"><span>'+msg+'</span> <button class="link" type="button" data-lock="1">Assinar</button></div>';
-    el.hidden=false;
-  }else if(s==='expired'){
-    el.innerHTML='<div class="banner exp">🔒 WhatsApp bloqueado. <button class="link" type="button" data-lock="1">Assinar para desbloquear</button></div>';
-    el.hidden=false;
-  }else{el.innerHTML='';el.hidden=true}
-}
-function renderSubPerfil(){
-  var b=$('subPerfilBox');if(!b)return;
-  var s=subStatus();
-  if(s==='trial')b.innerHTML='<div class="banner trial">🎁 Teste grátis — '+trialDaysLeft()+' dia(s) restante(s)</div>';
-  else if(s==='active')b.innerHTML='<div class="banner ok">✅ Plano '+esc(st.sub.plan||'Pro')+' ativo até '+new Date(st.sub.until).toLocaleDateString('pt-BR')+'</div>';
-  else b.innerHTML='<div class="banner exp">🔒 WhatsApp bloqueado — assine para desbloquear</div>';
-}
-function renderSubStatus(){
-  var s=subStatus(),b=$('subStatusBox');if(!b)return;
-  if(s==='trial')b.innerHTML='<div class="banner trial">🎁 Teste grátis — <b>'+trialDaysLeft()+' dia(s)</b> restante(s)</div>';
-  else if(s==='active')b.innerHTML='<div class="banner ok">✅ Ativa até '+new Date(st.sub.until).toLocaleDateString('pt-BR')+'</div>';
-  else b.innerHTML='<div class="banner exp">🔒 Trial encerrado — WhatsApp bloqueado</div>';
-}
-function renderPlans(){
-  var el=$('plansBox');if(!el)return;
-  el.innerHTML=SUB_PLANS.map(function(p){
-    var sel=selectedPlan&&selectedPlan.id===p.id;
-    return '<button type="button" class="plan'+(p.rec?' rec':'')+'" data-plan="'+p.id+'" aria-pressed="'+sel+'"><div class="pn">'+esc(p.label)+'</div><div class="pv">'+brl(p.price)+'<small>/'+esc(p.period)+'</small></div><div class="ps">'+esc(p.note||'')+'</div></button>';
-  }).join('');
-}
-function updateBuyLink(){
-  var p=selectedPlan||SUB_PLANS[0];
-  var msg='Olá! Quero assinar o plano '+p.label+' ('+brl(p.price)+'/'+p.period+') do app de salão.'+(st.profile.name?' Salão: '+st.profile.name:'');
-  $('subBuy').href='https://wa.me/'+VENDEDOR_WA+'?text='+encodeURIComponent(msg);
-  $('subBuy').textContent='Quero o plano '+p.label;
-}
-$('plansBox').onclick=function(e){
-  var b=e.target.closest('[data-plan]');if(!b)return;
-  selectedPlan=SUB_PLANS.filter(function(p){return p.id===b.dataset.plan})[0];
-  renderPlans();updateBuyLink();
+  document.getElementById('sName').value = '';
+  document.getElementById('sTime').value = '30';
+  document.getElementById('sPrice').value = '';
+  document.getElementById('sErr').textContent = '';
+  document.getElementById('sCancel').hidden = true;
+  await salvarTudo();
+  renderPrecos();
+  showToast('Serviço salvo!');
 };
-function openSubDialog(){
-  renderSubStatus();renderPlans();updateBuyLink();
-  $('subErr').textContent='';$('subCode').value='';$('dlgSub').showModal();
-}
-$('subCancel').onclick=function(){$('dlgSub').close()};
-$('subActivate').onclick=async function(){
-  var raw=$('subCode').value;
-  $('subErr').textContent='';
-  $('subActivate').disabled=true;
-  $('subActivate').textContent='Verificando…';
-  var r=await activateCode(raw);
-  $('subActivate').disabled=false;
-  $('subActivate').textContent='Ativar';
-  if(!r.ok){$('subErr').textContent=r.msg;return}
-  $('dlgSub').close();
-  renderSubBanner();renderSubPerfil();renderAgenda();renderClients();renderTeam();renderHome();
-  alert('✅ Assinatura ativada até '+new Date(r.until).toLocaleDateString('pt-BR'));
+document.getElementById('sCancel').onclick = function() {
+  editingSvcIndex = -1;
+  document.getElementById('sName').value = '';
+  document.getElementById('sTime').value = '30';
+  document.getElementById('sPrice').value = '';
+  document.getElementById('sErr').textContent = '';
+  this.hidden = true;
 };
-$('subOpen').onclick=openSubDialog;
-document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-lock]');
-  if(t){e.preventDefault();openSubDialog()}
+window.editSvc = function(i) {
+  editingSvcIndex = i;
+  const s = ST.services[i];
+  document.getElementById('sName').value = s.name;
+  document.getElementById('sTime').value = s.time;
+  document.getElementById('sPrice').value = formatMoney(s.price);
+  document.getElementById('sCancel').hidden = false;
+  document.getElementById('sName').focus();
+};
+window.delSvc = async function(i) {
+  if (!confirm('Excluir esse serviço?')) return;
+  ST.services.splice(i,1);
+  await salvarTudo();
+  renderPrecos();
+};
+
+// =====================
+// AÇÕES — PERFIL
+// =====================
+document.getElementById('pSave').onclick = async function() {
+  ST.salonName = document.getElementById('pName').value.trim() || 'Meu Salão';
+  ST.salonWhatsApp = document.getElementById('pWa').value.trim();
+  ST.salonPix = document.getElementById('pPix').value.trim();
+  ST.salonPixName = document.getElementById('pPixName').value.trim();
+  await salvarTudo();
+  render();
+  showToast('Perfil salvo!');
+};
+
+document.getElementById('pLogoBtn').onclick = function() {
+  document.getElementById('pLogo').click();
+};
+document.getElementById('pLogo').onchange = function() {
+  if (!this.files[0]) return;
+  const r = new FileReader();
+  r.onload = function() {
+    const im = new Image();
+    im.onload = function(){
+      const s=256,c=document.createElement('canvas');c.width=c.height=s;
+      const m=Math.min(im.width,im.height);
+      c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);
+      ST.salonLogo=c.toDataURL('image/png');
+      salvarTudo();render();showToast('Logo atualizada!');
+    };
+    im.onerror=function(){document.getElementById('pErr').textContent='Não foi possível ler essa imagem. Tente JPG ou PNG.';};
+    im.src=r.result;
+  };
+  r.readAsDataURL(this.files[0]);
+};
+
+document.querySelectorAll('[data-theme]').forEach(b=>{
+  b.onclick=function(e){var b=e.target.closest('[data-theme]');if(!b)return;ST.theme=b.dataset.theme;salvarTudo();applyTheme()};
+});
+document.getElementById('quickTheme').onclick=function(){ST.theme=ST.theme==='dark'?'light':ST.theme==='light'?'dark':'dark';salvarTudo();applyTheme()};
+
+// =====================
+// ASSINATURA E TESTE
+// =====================
+window.startTrial = async function() {
+  ST.trialStart = new Date().toISOString();
+  ST.plan = 'free';
+  await salvarTudo();
+  renderHome();
+  showToast('Teste iniciado! 7 dias grátis 🎉');
+};
+
+window.openSubDlg = function() {
+  const dlg = document.getElementById('subDlg');
+  document.getElementById('subMsg').textContent = ST.isTrialActive
+    ? 'Seu teste está ativo. Assine agora para continuar usando sem limites após o período.'
+    : 'Escolha seu plano para continuar usando sem limites.';
+  dlg.showModal();
+};
+
+document.getElementById('subClose').onclick = function() {
+  document.getElementById('subDlg').close();
+};
+
+document.querySelectorAll('#subDlg .plan').forEach(b => {
+  b.onclick = async function() {
+    const plan = this.dataset.plan;
+    if (plan === 'free') {
+      ST.plan = 'free';
+      await salvarTudo();
+      document.getElementById('subDlg').close();
+      renderHome();
+    } else {
+      showToast('Redirecionando para pagamento…');
+    }
+  };
 });
 
-/* ---------- WhatsApp ---------- */
-function waNum(p){
-  var d=String(p||'').replace(/\D/g,'');
-  if(!d)return '';
-  if(d.length>=12&&d.indexOf('55')===0)return d;
-  if(d.length===10||d.length===11)return '55'+d;
-  return d;
-}
-function waHref(p,msg){var n=waNum(p);if(!n)return '';return 'https://wa.me/'+n+(msg?'?text='+encodeURIComponent(msg):'')}
-function salonName(){return st.profile.name||'Salão'}
-function reminderMsg(a){return 'Olá, '+a.name+'! 💫 Lembrando do seu horário de '+a.svc+' em '+fmtDateBR(a.date)+' às '+a.time+' na '+salonName()+'. Podemos confirmar?'}
-function chargeMsg(a){
-  var s='Olá, '+a.name+'! Segue o resumo do seu atendimento:\n\n';
-  s+='• Serviço: '+a.svc+'\n• Data: '+fmtDateBR(a.date)+' às '+a.time+'\n';
-  if(a.price>0)s+='• Valor: '+brl(a.price)+'\n• Status: '+(a.paid?'pago ✅':'a receber')+'\n';
-  if(st.profile.pixKey){s+='\nChave Pix: '+st.profile.pixKey+(st.profile.pixName?' ('+st.profile.pixName+')':'')+'\n'}
-  if(st.profile.payNote)s+='\n'+st.profile.payNote+'\n';
-  s+='\nQualquer dúvida estou por aqui! 😊';
-  return s;
-}
-function thanksMsg(a){return 'Pagamento confirmado ✅ Obrigada pela preferência, '+a.name+'! Até '+fmtDateBR(a.date)+'.'}
-function waLinkHTML(href,label){
-  if(!href)return '';
-  if(!waEnabled())return '<button type="button" data-lock="1" style="color:var(--muted);background:none;border:0;font-size:.9rem;font-weight:600;padding:6px 0;cursor:pointer">🔒 '+label+'</button>';
-  return '<a href="'+href+'" target="_blank" rel="noopener">'+label+'</a>';
-}
-
-/* ---------- Navegação ---------- */
-function show(t){
-  tab=t;
-  ['home','agenda','equipe','precos','clientes','perfil'].forEach(function(n){$('v-'+n).hidden=n!==t});
-  document.querySelectorAll('.tabs button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tab===t))});
-  $('newBtn').hidden=t!=='agenda';
-  window.scrollTo(0,0);
-  if(t==='home')renderHome();
-  if(t==='clientes')renderClients();
-  if(t==='perfil')renderSubPerfil();
-}
-document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
-
-/* ---------- Home ---------- */
-function renderHome(){
-  var t=todayList(), total=0, paid=0;
-  t.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
-  $('homeCount').textContent=t.length;
-  $('homePend').textContent=brl(total-paid);
-  updateBadge();renderSubBanner();
-}
-$('homeGrid').onclick=function(e){
-  var b=e.target.closest('[data-go]');if(!b)return;
-  var g=b.dataset.go;
-  if(g==='new'){$('newBtn').click();return}
-  show(g);
+// =====================
+// AGENDA — NAVEGAÇÃO E FILTROS
+// =====================
+document.getElementById('prev').onclick = function() {
+  ST.currentDate.setDate(ST.currentDate.getDate()-1);
+  renderAgenda();
 };
-$('homeToday').onclick=function(){$('todayBtn').click()};
+document.getElementById('next').onclick = function() {
+  ST.currentDate.setDate(ST.currentDate.getDate()+1);
+  renderAgenda();
+};
+document.getElementById('todayBtn').onclick = function() {
+  ST.currentDate = new Date();
+  renderAgenda();
+};
 
-/* ---------- Agenda ---------- */
-function renderAgenda(){
-  updateBadge();
-  var p=day.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);
-  $('date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
-  var h='';
-  if(st.pros.length){
-    h='<button class="chip" aria-pressed="'+(filter==='all')+'" data-f="all">Todas</button>';
-    st.pros.forEach(function(x){h+='<button class="chip" aria-pressed="'+(filter===x.id)+'" data-f="'+x.id+'"><span class="dot" style="background:'+color(x.id)+'"></span>'+esc(x.name)+'</button>'});
-  }
-  if(day!==iso(new Date()))h+='<button class="link" data-f="__today">Hoje</button>';
-  $('chips').innerHTML=h;
-  var list=st.appts.filter(function(a){return a.date===day&&(filter==='all'||a.pro===filter)}).sort(function(a,b){return toMin(a.time)-toMin(b.time)});
-  var total=0,paid=0;list.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
-  if(!list.length){
-    $('sum').textContent='';
-    $('list').innerHTML='<div class="empty">Nenhum horário neste dia.<br>Toque em “Novo horário” para agendar.</div>';
+document.getElementById('chips').onclick = function(e) {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  document.querySelectorAll('#chips .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+  chip.setAttribute('aria-pressed', 'true');
+  renderList(chip.dataset.team || '');
+};
+
+// =====================
+// EDITOR DE AGENDAMENTO
+// =====================
+let activePayMode = 'pending';
+
+function openEditor(dateStr = ST.formatDate(new Date())) {
+  ST.editingId = null;
+  document.getElementById('editorTitle').textContent = 'Novo Agendamento';
+  document.getElementById('eDate').value = dateStr;
+  document.getElementById('eTime').value = '';
+  document.getElementById('eClient').value = '';
+  document.getElementById('ePhone').value = '';
+  document.getElementById('eTeam').innerHTML = ST.team.length
+    ? ST.team.map(t=>`<option value="${t.name}">${t.name} — ${t.role}</option>`).join('')
+    : '<option value="">Sem profissionais</option>';
+  renderEditorServices();
+  document.getElementById('eNote').value = '';
+  activePayMode = 'pending';
+  updatePayButtons();
+  document.getElementById('eErr').textContent = '';
+  document.getElementById('clientListOptions').innerHTML = ST.uniqueClients.map(c=>`<option value="${c.name}">${c.phone?`${c.name} — ${c.phone}`:c.name}</option>`).join('');
+  document.getElementById('editorDlg').showModal();
+}
+
+function renderEditorServices() {
+  const container = document.getElementById('eSvcList');
+  if (!ST.services.length) {
+    container.innerHTML = '<div class="meta small">Nenhum serviço cadastrado</div>';
     return;
   }
-  var txt=list.length+(list.length===1?' horário':' horários');
-  if(total>0){txt+=' · previsto '+brl(total);if(paid>0)txt+=' · '+brl(paid)+' recebido'}
-  $('sum').textContent=txt;
-  $('list').innerHTML=list.map(function(a){
-    var end=toHM(toMin(a.time)+a.dur), ph=a.phone||'';
-    var waR=waHref(ph,reminderMsg(a)), waC=waHref(ph,chargeMsg(a)), waT=waHref(ph,thanksMsg(a));
-    var badge='';
-    if(a.price>0)badge=a.paid?'<span class="pay ok">Pago</span>':'<span class="pay pend">A receber</span>';
-    var meta=[a.svc,a.pn,a.price>0?brl(a.price):''].filter(Boolean).map(esc).join(' · ');
-    var acts='<button data-done="'+a.id+'">'+(a.done?'Reabrir':'Concluir')+'</button>';
-    if(a.price>0)acts+='<button data-pay="'+a.id+'">'+(a.paid?'Pago ✓':'Receber')+'</button>';
-    acts+=waLinkHTML(waR,'Lembrete');
-    if(a.price>0&&!a.paid)acts+=waLinkHTML(waC,'Cobrar');
-    if(a.price>0&&a.paid)acts+=waLinkHTML(waT,'Agradecer');
-    acts+='<button class="del" data-del="'+a.id+'">Excluir</button>';
-    return '<article class="item'+(a.done?' done':'')+'" style="border-left-color:'+color(a.pro)+'"><div class="tm">'+a.time+'<small>até '+end+'</small></div><div><div class="nm">'+esc(a.name)+badge+'</div><div class="meta">'+meta+'</div><div class="acts">'+acts+'</div></div></article>';
-  }).join('');
+  container.innerHTML = ST.services.map((s,i) => `
+<label style="display:flex;align-items:center;gap:8px;margin:4px 0;cursor:pointer">
+  <input type="checkbox" data-svc="${i}" data-name="${s.name}" data-price="${s.price}" data-time="${s.time}" style="width:auto">
+  ${s.name} — R$ ${formatMoney(s.price)} (${s.time} min)
+</label>`).join('');
 }
-$('prev').onclick=function(){shift(-1)};$('next').onclick=function(){shift(1)};
-$('chips').onclick=function(e){var b=e.target.closest('[data-f]');if(!b)return;var f=b.dataset.f;if(f==='__today')day=iso(new Date());else filter=f;renderAgenda()};
-$('list').onclick=function(e){
-  var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.done){st.appts.forEach(function(a){if(a.id===b.dataset.done)a.done=!a.done})}
-  else if(b.dataset.pay){st.appts.forEach(function(a){if(a.id===b.dataset.pay){a.paid=!a.paid;a.paidAt=a.paid?new Date().toISOString():null}})}
-  else if(b.dataset.del){if(!confirmBtn(b))return;st.appts=st.appts.filter(function(a){return a.id!==b.dataset.del})}
-  else return;
-  save();renderAgenda();
+
+function updatePayButtons() {
+  document.getElementById('ePayPend').setAttribute('aria-pressed', activePayMode === 'pending');
+  document.getElementById('ePayOk').setAttribute('aria-pressed', activePayMode === 'paid');
+}
+
+document.getElementById('ePayPend').onclick = function() { activePayMode = 'pending'; updatePayButtons(); };
+document.getElementById('ePayOk').onclick = function() { activePayMode = 'paid'; updatePayButtons(); };
+
+document.getElementById('editorClose').onclick = function() {
+  document.getElementById('editorDlg').close();
+};
+document.getElementById('eCancel').onclick = function() {
+  document.getElementById('editorDlg').close();
 };
 
-/* ---------- Equipe ---------- */
-function renderTeam(){
-  $('teamList').innerHTML=st.pros.length?st.pros.map(function(p,i){
-    var wa=waHref(p.phone,'Olá, '+p.name+'!');
-    return '<div class="person"><div class="av" style="background:'+COLORS[i%COLORS.length]+'">'+esc(p.name.charAt(0).toUpperCase())+'</div><div><div class="nm">'+esc(p.name)+'</div><div class="meta">'+[p.role,p.phone].filter(Boolean).map(esc).join(' · ')+'</div><div class="acts">'+waLinkHTML(wa,'WhatsApp')+'<button data-edit="'+p.id+'">Editar</button><button class="del" data-rm="'+p.id+'">Remover</button></div></div></div>';
-  }).join(''):'<div class="empty">Nenhuma profissional cadastrada ainda.</div>';
-}
-function resetTeam(){editP=null;['tName','tRole','tPhone'].forEach(function(i){$(i).value=''});$('tErr').textContent='';$('tCancel').hidden=true;$('tSave').textContent='Salvar profissional'}
-$('tSave').onclick=function(){
-  var n=$('tName').value.trim();if(!n){$('tErr').textContent='Informe o nome.';return}
-  if(editP){var p=proById(editP);p.name=n;p.role=$('tRole').value.trim();p.phone=$('tPhone').value.trim();st.appts.forEach(function(a){if(a.pro===p.id)a.pn=n})}
-  else st.pros.push({id:uid(),name:n,role:$('tRole').value.trim(),phone:$('tPhone').value.trim()});
-  save();resetTeam();renderTeam();renderAgenda();
-};
-$('tCancel').onclick=resetTeam;
-$('teamList').onclick=function(e){
-  var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.edit){var p=proById(b.dataset.edit);editP=p.id;$('tName').value=p.name;$('tRole').value=p.role||'';$('tPhone').value=fmtPhone(p.phone||'');$('tCancel').hidden=false;$('tSave').textContent='Atualizar profissional';$('tName').focus();window.scrollTo(0,0)}
-  else if(b.dataset.rm){if(!confirmBtn(b))return;st.pros=st.pros.filter(function(x){return x.id!==b.dataset.rm});if(filter===b.dataset.rm)filter='all';save();renderTeam();renderAgenda()}
-};
-
-/* ---------- Preços ---------- */
-$('sCat').innerHTML=CATS.map(function(c){return '<option>'+c+'</option>'}).join('');
-function renderSvcs(){
-  var h='';
-  CATS.forEach(function(c){
-    var items=st.svcs.filter(function(s){return s.cat===c}).sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')});
-    if(!items.length)return;
-    h+='<div class="grp">'+c+'</div>'+items.map(function(s){
-      return '<div class="svc"><div class="nm">'+esc(s.name)+'</div><div class="pr">'+brl(s.price||0)+'</div><div class="meta">'+(s.dur?dur(s.dur):'')+'</div><div class="acts" style="justify-content:flex-end;margin:0"><button data-edit="'+s.id+'">Editar</button><button class="del" data-rm="'+s.id+'">Remover</button></div></div>';
-    }).join('');
+window.editApt = function(id) {
+  const apt = ST.appointments.find(a=>a.id===id);
+  if (!apt) return;
+  ST.editingId = id;
+  document.getElementById('editorTitle').textContent = 'Editar Agendamento';
+  document.getElementById('eDate').value = apt.date;
+  document.getElementById('eTime').value = apt.time;
+  document.getElementById('eClient').value = apt.client;
+  document.getElementById('ePhone').value = apt.phone || '';
+  document.getElementById('eTeam').value = apt.team || '';
+  renderEditorServices();
+  (apt.services||[]).forEach(name=>{
+    const s = ST.services.find(x=>x.name===name);
+    if (s) {
+      const idx = ST.services.indexOf(s);
+      const cb = document.querySelector(`input[data-svc="${idx}"]`);
+      if (cb) cb.checked = true;
+    }
   });
-  $('svcList').innerHTML=h||'<div class="empty">Nenhum serviço cadastrado ainda.</div>';
-}
-function resetSvc(){editS=null;['sName','sDur','sPrice'].forEach(function(i){$(i).value=''});$('sErr').textContent='';$('sCancel').hidden=true;$('sSave').textContent='Salvar serviço'}
-$('sSave').onclick=function(){
-  var n=$('sName').value.trim();if(!n){$('sErr').textContent='Informe o nome do serviço.';return}
-  var o={name:n,cat:$('sCat').value,dur:+$('sDur').value||0,price:+$('sPrice').value||0};
-  if(editS){Object.assign(st.svcs.filter(function(s){return s.id===editS})[0],o)}else{o.id=uid();st.svcs.push(o)}
-  save();resetSvc();renderSvcs();
-};
-$('sCancel').onclick=resetSvc;
-$('svcList').onclick=function(e){
-  var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.edit){var s=st.svcs.filter(function(x){return x.id===b.dataset.edit})[0];editS=s.id;$('sName').value=s.name;$('sCat').value=s.cat;$('sDur').value=s.dur||'';$('sPrice').value=s.price||'';$('sCancel').hidden=false;$('sSave').textContent='Atualizar serviço';$('sName').focus();window.scrollTo(0,0)}
-  else if(b.dataset.rm){if(!confirmBtn(b))return;st.svcs=st.svcs.filter(function(x){return x.id!==b.dataset.rm});save();renderSvcs()}
+  document.getElementById('eNote').value = apt.note || '';
+  activePayMode = apt.payment || 'pending';
+  updatePayButtons();
+  document.getElementById('editorDlg').showModal();
 };
 
-/* ---------- Clientes ---------- */
-function upsertClient(name,phone){
-  name=(name||'').trim();phone=(phone||'').trim();if(!name)return '';
-  var dg=phone.replace(/\D/g,''),found=null;
-  if(dg)found=st.clients.filter(function(c){return String(c.phone||'').replace(/\D/g,'')===dg})[0];
-  if(!found)found=st.clients.filter(function(c){return c.name.toLowerCase()===name.toLowerCase()})[0];
-  if(found){found.name=name;if(phone)found.phone=phone;return found.id}
-  var id=uid();st.clients.push({id:id,name:name,phone:phone});return id;
-}
-function clientAppts(c){
-  var dg=String(c.phone||'').replace(/\D/g,'');
-  return st.appts.filter(function(a){
-    if(a.cid===c.id)return true;
-    if(dg&&a.phone&&String(a.phone).replace(/\D/g,'')===dg)return true;
-    if(!dg&&a.name&&a.name.toLowerCase()===c.name.toLowerCase())return true;
-    return false;
+document.getElementById('eSave').onclick = async function() {
+  const date = document.getElementById('eDate').value;
+  const time = document.getElementById('eTime').value;
+  const client = document.getElementById('eClient').value.trim();
+  const phone = document.getElementById('ePhone').value.trim();
+  const team = document.getElementById('eTeam').value;
+  const note = document.getElementById('eNote').value.trim();
+  
+  if (!date || !time || !client) return document.getElementById('eErr').textContent = 'Preencha data, horário e nome do cliente';
+  
+  const selectedSvcs = [];
+  let total = 0;
+  document.querySelectorAll('#eSvcList input:checked').forEach(cb=>{
+    selectedSvcs.push(cb.dataset.name);
+    total += parseFloat(cb.dataset.price);
   });
-}
-function renderClients(){
-  var q=($('cliSearch').value||'').toLowerCase().trim(), dgq=q.replace(/\D/g,'');
-  var list=st.clients.filter(function(c){
-    if(!q)return true;
-    if(c.name.toLowerCase().indexOf(q)>=0)return true;
-    if(dgq&&String(c.phone||'').replace(/\D/g,'').indexOf(dgq)>=0)return true;
-    return false;
-  }).sort(function(a,b){return a.name.localeCompare(b.name,'pt-BR')});
-  if(!list.length){$('cliList').innerHTML='<div class="empty">'+(q?'Nenhum contato encontrado.':'Nenhum cliente cadastrado ainda. Eles aparecem aqui ao agendar.')+'</div>';return}
-  $('cliList').innerHTML=list.map(function(c){
-    var stats=clientAppts(c), total=0, paid=0;
-    stats.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
-    var meta=[];
-    if(c.phone)meta.push(esc(fmtPhone(c.phone)||c.phone));
-    if(stats.length)meta.push(stats.length+' atendimento'+(stats.length>1?'s':''));
-    if(paid>0)meta.push(brl(paid)+' pago');
-    if(total>paid)meta.push(brl(total-paid)+' a receber');
-    var wa=waHref(c.phone,'Olá, '+c.name+'! Aqui é do '+salonName()+'.');
-    return '<div class="person"><div class="av" style="background:var(--accent)">'+esc((c.name||'?').charAt(0).toUpperCase())+'</div><div><div class="nm">'+esc(c.name)+'</div><div class="meta">'+meta.join(' · ')+'</div><div class="acts">'+waLinkHTML(wa,'WhatsApp')+'<button data-editc="'+c.id+'">Editar</button><button class="del" data-rmc="'+c.id+'">Remover</button></div></div></div>';
-  }).join('');
-}
-function openClient(c){
-  editC=c?c.id:null;$('cTitle').textContent=c?'Editar contato':'Novo contato';
-  $('cName').value=c?c.name:'';$('cPhone').value=c?fmtPhone(c.phone||''):'';
-  $('cErr').textContent='';$('dlgCli').showModal();setTimeout(function(){$('cName').focus()},30);
-}
-$('cliNew').onclick=function(){openClient(null)};
-$('cliSearch').addEventListener('input',renderClients);
-$('cCancel').onclick=function(){$('dlgCli').close()};
-$('cSave').onclick=function(){
-  var n=$('cName').value.trim();if(!n){$('cErr').textContent='Informe o nome.';return}
-  var ph=$('cPhone').value.trim();
-  if(editC){var c=st.clients.filter(function(x){return x.id===editC})[0];c.name=n;c.phone=ph;st.appts.forEach(function(a){if(a.cid===c.id){a.name=n;a.phone=ph}})}
-  else{st.clients.push({id:uid(),name:n,phone:ph})}
-  save();$('dlgCli').close();renderClients();renderAgenda();
-};
-$('cliList').onclick=function(e){
-  var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.editc){openClient(st.clients.filter(function(x){return x.id===b.dataset.editc})[0])}
-  else if(b.dataset.rmc){if(!confirmBtn(b))return;st.clients=st.clients.filter(function(x){return x.id!==b.dataset.rmc});save();renderClients()}
+  
+  if (ST.plan === 'free' && !ST.isTrialActive && ST.filteredAppointments.length >= 5 && !ST.editingId) {
+    document.getElementById('eErr').textContent = 'Limite de 5 agendamentos atingido. Assine para mais.';
+    openSubDlg();
+    return;
+  }
+  
+  const apt = {
+    id: ST.editingId || Date.now().toString(),
+    date, time, client, phone, team,
+    services: selectedSvcs,
+    total,
+    note,
+    payment: activePayMode,
+    done: false
+  };
+  
+  if (ST.editingId) {
+    const idx = ST.appointments.findIndex(a=>a.id===ST.editingId);
+    if (idx >= 0) ST.appointments[idx] = apt;
+  } else {
+    ST.appointments.push(apt);
+  }
+  
+  await salvarTudo();
+  document.getElementById('editorDlg').close();
+  renderList();
+  renderHome();
+  showToast('Agendamento salvo!');
 };
 
-/* ---------- Novo horário ---------- */
-function fillSel(){
-  var h='<option value="">'+(st.svcs.length?'Selecione':'Cadastre serviços na aba Preços')+'</option>';
-  CATS.forEach(function(c){var it=st.svcs.filter(function(s){return s.cat===c});if(it.length)h+='<optgroup label="'+c+'">'+it.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')+'</optgroup>'});
-  $('fSvc').innerHTML=h;
-  $('fPro').innerHTML='<option value="">'+(st.pros.length?'Selecione':'Cadastre a equipe na aba Equipe')+'</option>'+st.pros.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('');
-}
-$('fSvc').onchange=function(){var s=st.svcs.filter(function(x){return x.id===$('fSvc').value})[0];if(s){$('fDur').value=s.dur||'';$('fPrice').value=s.price||''}};
-$('newBtn').onclick=function(){
-  fillSel();['fName','fPhone','fTime','fDur','fPrice'].forEach(function(i){$(i).value=''});
-  $('fDate').value=day;$('err').textContent='';if(filter!=='all')$('fPro').value=filter;
-  $('dlg').showModal();$('fName').focus();
-};
-$('cancel').onclick=function(){$('dlg').close()};
-$('save').onclick=function(){
-  var name=$('fName').value.trim(),time=$('fTime').value,date=$('fDate').value,d=+$('fDur').value,pid=$('fPro').value,sid=$('fSvc').value;
-  var svc=st.svcs.filter(function(x){return x.id===sid})[0],pro=proById(pid);
-  if(!name){$('err').textContent='Informe o nome da cliente.';return}
-  if(!svc){$('err').textContent='Escolha o serviço.';return}
-  if(!pro){$('err').textContent='Escolha a profissional.';return}
-  if(!date||!time){$('err').textContent='Escolha a data e o horário.';return}
-  if(!d||d<5){$('err').textContent='Informe a duração em minutos.';return}
-  var a1=toMin(time),b1=a1+d,clash=null;
-  st.appts.forEach(function(x){if(x.date===date&&x.pro===pid){var a2=toMin(x.time),b2=a2+x.dur;if(a1<b2&&a2<b1)clash=x}});
-  if(clash){$('err').textContent=pro.name+' já tem '+clash.name+' das '+clash.time+' às '+toHM(toMin(clash.time)+clash.dur)+'. Escolha outro horário.';return}
-  var phone=$('fPhone').value.trim(), cid=upsertClient(name,phone);
-  st.appts.push({id:uid(),name:name,phone:phone,cid:cid,svc:svc.name,pro:pid,pn:pro.name,date:date,time:time,dur:d,price:+$('fPrice').value||0,done:false,paid:false});
-  save();day=date;$('dlg').close();renderAgenda();renderHome();
+window.toggleDone = async function(id) {
+  const apt = ST.appointments.find(a=>a.id===id);
+  if (apt) {
+    apt.done = !apt.done;
+    await salvarTudo();
+    renderList();
+  }
 };
 
-/* ---------- Máscara de telefone ---------- */
-function fmtPhone(v){
-  var d=String(v).replace(/\D/g,'');
-  if(d.length>11&&d.indexOf('55')===0)d=d.slice(2);
-  d=d.slice(0,11);if(!d)return '';
-  if(d.length<=2)return '('+d;
-  if(d.length<=6)return '('+d.slice(0,2)+') '+d.slice(2);
-  if(d.length<=10)return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);
-  return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7);
-}
-['tPhone','fPhone','cPhone','pWa'].forEach(function(id){
-  $(id).maxLength=15;$(id).addEventListener('input',function(){this.value=fmtPhone(this.value)});
+window.delApt = async function(id) {
+  if (!confirm('Excluir este agendamento?')) return;
+  ST.appointments = ST.appointments.filter(a=>a.id!==id);
+  await salvarTudo();
+  renderList();
+  renderHome();
+  showToast('Excluído!');
+};
+
+// =====================
+// NAVEGAÇÃO PRINCIPAL
+// =====================
+document.querySelectorAll('[role="tab"]').forEach(tab=>{
+  tab.onclick = function(){showView(this.dataset.view)};
 });
 
-/* ---------- Para hoje ---------- */
-function todayList(){var t=iso(new Date());return st.appts.filter(function(a){return a.date===t}).sort(function(a,b){return toMin(a.time)-toMin(b.time)})}
-function updateBadge(){
-  var n=todayList().filter(function(a){return !a.done}).length;
-  $('todayCount').textContent=n||'';var hb=$('homeTodayCount');if(hb)hb.textContent=n||'';
-}
-function fillToday(){
-  var l=todayList();
-  $('tdDate').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
-  if(!l.length){$('tdSum').textContent='';$('tdBody').innerHTML='<div class="empty">Nenhum serviço agendado para hoje.</div>';return}
-  var total=0,paid=0,by=Object.create(null),order=[],pend=0;
-  l.forEach(function(a){
-    var v=a.price||0;total+=v;
-    if(a.paid)paid+=v;else if(!a.done)pend++;
-    if(!by[a.svc]){by[a.svc]={n:0,t:0};order.push(a.svc)}
-    by[a.svc].n++;by[a.svc].t+=v;
-  });
-  var sumTxt=l.length+(l.length===1?' horário':' horários')+' · '+pend+' a fazer';
-  if(total>0){sumTxt+=' · previsto '+brl(total);if(paid>0)sumTxt+=' · recebido '+brl(paid)}
-  $('tdSum').textContent=sumTxt;
-  var h='<div class="grp">Serviços de hoje</div>'+order.map(function(n){
-    return '<div class="svc"><div class="nm">'+esc(n)+'</div><div class="pr">×'+by[n].n+'</div>'+(by[n].t>0?'<div class="meta">'+brl(by[n].t)+'</div>':'')+'</div>';
-  }).join('');
-  h+='<div class="grp">Horários</div>'+l.map(function(a){
-    var badge=a.price>0?(a.paid?'<span class="pay ok">Pago</span>':'<span class="pay pend">A receber</span>'):'';
-    var wa=waHref(a.phone,a.price>0&&!a.paid?chargeMsg(a):reminderMsg(a));
-    var acts='';if(a.price>0)acts+='<button data-pay="'+a.id+'">'+(a.paid?'Pago ✓':'Receber')+'</button>';
-    acts+=waLinkHTML(wa,'WhatsApp');
-    return '<div class="svc'+(a.done?' dn':'')+'"><div class="nm">'+a.time+' · '+esc(a.svc)+badge+(a.done?' ✓':'')+'</div><div class="pr">'+(a.price>0?brl(a.price):'')+'</div><div class="meta">'+esc(a.name)+' · '+esc(a.pn)+' · até '+toHM(toMin(a.time)+a.dur)+'</div><div class="acts">'+acts+'</div></div>';
-  }).join('');
-  $('tdBody').innerHTML=h;
-}
-$('todayBtn').onclick=function(){fillToday();$('dlgToday').showModal()};
-$('tdBody').onclick=function(e){
-  var b=e.target.closest('button[data-pay]');if(!b)return;
-  st.appts.forEach(function(a){if(a.id===b.dataset.pay)a.paid=!a.paid});
-  save();fillToday();renderAgenda();renderHome();
-};
-$('tdClose').onclick=function(){$('dlgToday').close()};
-$('tdGo').onclick=function(){day=iso(new Date());filter='all';$('dlgToday').close();show('agenda');renderAgenda()};
+document.getElementById('fabNew').onclick = function() { openEditor() };
 
-/* ---------- Perfil e tema ---------- */
-var PAL={
- lavanda:{light:{accent:'#7a4fb0','accent-ink':'#fff',soft:'#ece3f6',bg:'#f6f1fb',line:'#e3d8f0',surface:'#fcfaff'},dark:{accent:'#c3a0ec','accent-ink':'#1d1328',soft:'#33243f',bg:'#191220',line:'#3d2d4a',surface:'#251a2e'}},
- menta:{light:{accent:'#2f8a76','accent-ink':'#fff',soft:'#dcf1ea',bg:'#eff9f5',line:'#d3ebe2',surface:'#f9fefc'},dark:{accent:'#7fd0b9','accent-ink':'#0f2620',soft:'#1f3a32',bg:'#121f1b',line:'#2b4a41',surface:'#1a2b26'}},
- dourado:{light:{accent:'#a9742a','accent-ink':'#fff',soft:'#f6e8cf',bg:'#fbf5ea',line:'#efe0c3',surface:'#fffcf5'},dark:{accent:'#e0b062','accent-ink':'#2a1c08',soft:'#3b2d15',bg:'#1d1710',line:'#4a3a20',surface:'#2a2216'}}
+document.getElementById('homeToday').onclick = function() {
+  ST.currentDate = new Date();
+  showView('agenda');
 };
-var PKEYS=['accent','accent-ink','soft','bg','line','surface'];
-var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
-function effMode(){var m=st.theme.mode;return m==='auto'?(mq&&mq.matches?'dark':'light'):m}
-function applyTheme(){
-  var m=effMode(),r=document.documentElement,p=PAL[st.theme.accent];
-  r.setAttribute('data-theme',m);
-  PKEYS.forEach(function(k){if(p)r.style.setProperty('--'+k,p[m][k]);else r.style.removeProperty('--'+k)});
-  var mt=document.querySelector('meta[name="theme-color"]');if(mt)mt.setAttribute('content',getComputedStyle(r).getPropertyValue('--bg').trim()||'#fbf0f2');
-  $('quickTheme').textContent=m==='dark'?'☀':'☾';
-  document.querySelectorAll('#modeSeg [data-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.mode===st.theme.mode))});
-  document.querySelectorAll('#accSeg [data-acc]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.acc===st.theme.accent))});
-}
-function renderProfile(){
-  var n=st.profile.name,lg=st.profile.logo;
-  $('brandName').textContent=n||'Agenda do salão';
-  var hn=$('homeSalonName');if(hn)hn.textContent=n||'seu salão';
-  document.title=n||'Agenda do Salão';
-  var logoHtml=lg?'<img alt="" src="'+lg+'">':(n?esc(n.charAt(0).toUpperCase()):'');
-  $('logo').innerHTML=logoHtml;$('logoHome').innerHTML=logoHtml;
-  $('logoBig').innerHTML=lg?'<img alt="" src="'+lg+'">':(n?esc(n.charAt(0).toUpperCase()):'✂');
-  $('pLogoRm').hidden=!lg;
-}
-$('pSave').onclick=function(){st.profile.name=$('pName').value.trim();st.profile.whatsapp=$('pWa').value.trim();save();renderProfile();$('pErr').textContent=''};
-$('pPaySave').onclick=function(){st.profile.pixKey=$('pPix').value.trim();st.profile.pixName=$('pPixName').value.trim();st.profile.payNote=$('pPayNote').value.trim();save();$('pErr').textContent=''};
-$('pLogoRm').onclick=function(){st.profile.logo='';$('pLogo').value='';save();renderProfile()};
-$('pLogo').onchange=function(){
-  var f=this.files[0];if(!f)return;
-  var rd=new FileReader();
-  rd.onload=function(){
-    var im=new Image();
-    im.onload=function(){
-      var s=256,c=document.createElement('canvas');c.width=c.height=s;
-      var m=Math.min(im.width,im.height);
-      c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,s,s);
-      st.profile.logo=c.toDataURL('image/png');save();renderProfile();$('pErr').textContent='';
-    };
-    im.onerror=function(){$('pErr').textContent='Não foi possível ler essa imagem. Tente um JPG ou PNG.'};
-    im.src=rd.result;
-  };rd.readAsDataURL(f);
-};
-$('modeSeg').onclick=function(e){var b=e.target.closest('[data-mode]');if(!b)return;st.theme.mode=b.dataset.mode;save();applyTheme()};
-$('accSeg').onclick=function(e){var b=e.target.closest('[data-acc]');if(!b)return;st.theme.accent=b.dataset.acc;save();applyTheme()};
-$('quickTheme').onclick=function(){st.theme.mode=effMode()==='dark'?'light':'dark';save();applyTheme()};
-if(mq&&mq.addEventListener)mq.addEventListener('change',function(){if(st.theme.mode==='auto')applyTheme()});
 
-/* ---------- Init ---------- */
-$('pName').value=st.profile.name||'';$('pWa').value=st.profile.whatsapp||'';
-$('pPix').value=st.profile.pixKey||'';$('pPixName').value=st.profile.pixName||'';$('pPayNote').value=st.profile.payNote||'';
-applyTheme();renderProfile();renderAgenda();renderTeam();renderSvcs();renderHome();renderSubPerfil();
-show('home');
-setInterval(function(){renderSubBanner();renderSubPerfil()},60000);
+document.getElementById('homeGrid').onclick = function(e) {
+  const btn = e.target.closest('[data-go]');
+  if (!btn) return;
+  const go = btn.dataset.go;
+  if (go === 'new') { openEditor(); return; }
+  if (go === 'agenda') { ST.currentDate = new Date(); }
+  showView(go);
+};
+
+// =====================
+// INICIALIZAÇÃO
+// =====================
+async function init() {
+  await carregarTudo();
+  applyTheme();
+  renderAgenda();
+  renderEquipe();
+  renderPrecos();
+  renderClientes();
+  renderPerfil();
+  renderHome();
+  carregarTudo();
+  showView('home');
+  setInterval(function(){renderSubBanner();renderHome()},60000);
+}
+
+init();
 </script>
 </body>
 </html>
