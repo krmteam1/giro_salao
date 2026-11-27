@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#fbf0f2">
 <title>Agenda do Salão</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Marcellus&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#fbf0f2;--surface:#fffafb;--ink:#3a2530;--muted:#86707a;--line:#f0d9df;--accent:#a63a63;--accent-ink:#fff;--soft:#f7dfe6;--ok:#4f9582;--danger:#b3374f;--pay-pend-bg:#fbeecd;--pay-pend-ink:#7a5100;--pay-ok-bg:#d9efe5;--pay-ok-ink:#1f6a52;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1419;--surface:#2b1d24;--ink:#f8e9ee;--muted:#c0a5af;--line:#46313b;--accent:#e58bb0;--accent-ink:#2b1119;--soft:#3a2630;--ok:#7fd0b9;--danger:#ff9aae;--pay-pend-bg:#3a2c0f;--pay-pend-ink:#f2cf7e;--pay-ok-bg:#1d3a30;--pay-ok-ink:#8fe0c3;color-scheme:dark}}
@@ -132,141 +133,160 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 </head>
 <body>
 <main>
-<section id="v-home" hidden>
-  <div class="home-hero">
-    <div class="logo big" id="logoHome"></div>
-    <h2>Olá! 👋</h2>
-    <p>Bem-vinda ao <span class="name" id="homeSalonName">seu salão</span></p>
-  </div>
-  <div id="subBanner"></div>
-  <div class="stats">
-    <div class="stat"><div class="v" id="homeCount">0</div><div class="l">horários hoje</div></div>
-    <div class="stat"><div class="v" id="homePend">R$ 0,00</div><div class="l">a receber hoje</div></div>
-  </div>
-  <button class="today" id="homeToday">Para hoje <span class="badge" id="homeTodayCount"></span></button>
-  <div class="grp" style="margin-top:26px">Acesso rápido</div>
-  <div class="home-grid" id="homeGrid">
-    <button class="hbtn pri" data-go="new"><span class="ic2">➕</span><span class="t">Novo horário</span><span class="d">Agendar cliente</span></button>
-    <button class="hbtn" data-go="agenda"><span class="ic2">📅</span><span class="t">Agenda</span><span class="d">Ver horários do dia</span></button>
-    <button class="hbtn" data-go="clientes"><span class="ic2">👥</span><span class="t">Clientes</span><span class="d">Contatos e WhatsApp</span></button>
-    <button class="hbtn" data-go="equipe"><span class="ic2">✂️</span><span class="t">Equipe</span><span class="d">Profissionais</span></button>
-    <button class="hbtn" data-go="precos"><span class="ic2">💰</span><span class="t">Preços</span><span class="d">Serviços e valores</span></button>
-    <button class="hbtn" data-go="perfil"><span class="ic2">⚙️</span><span class="t">Perfil</span><span class="d">Salão, Pix e tema</span></button>
-  </div>
-  <div class="coffee" style="margin-top:12px"><a href="https://livepix.gg/tvkrm" target="_blank" rel="noopener noreferrer">☕ Ajude o desenvolvedor </a></div>
-</section>
-
-<section id="v-agenda" hidden>
-  <header>
-    <div class="brand">
-      <div class="logo" id="logo"></div>
-      <h1 id="brandName">Agenda do salão</h1>
-      <button class="ic sm" id="quickTheme" aria-label="Alternar entre tema claro e escuro">☾</button>
+  
+  <!-- INÍCIO -->
+  <section id="v-home">
+    <div class="home-hero">
+      <div class="logo big" id="logoHome"></div>
+      <h2>Olá! 👋</h2>
+      <p>Bem-vinda ao <span class="name" id="homeSalonName">seu salão</span></p>
     </div>
-    <div class="nav">
-      <button class="ic" id="prev" aria-label="Dia anterior">‹</button>
-      <div class="date" id="date"></div>
-      <button class="ic" id="next" aria-label="Próximo dia">›</button>
+    <div id="subBanner"></div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="homeCount">0</div><div class="l">horários hoje</div></div>
+      <div class="stat"><div class="v" id="homePend">R$ 0,00</div><div class="l">a receber hoje</div></div>
     </div>
-    <button class="today" id="todayBtn">Para hoje <span class="badge" id="todayCount"></span></button>
-    <div class="chips" id="chips"></div>
-  </header>
-  <div class="sum" id="sum"></div>
-  <div id="list"></div>
-</section>
-
-<section id="v-equipe" hidden>
-  <h2>Equipe</h2>
-  <p class="hint">Cadastre quem atende no salão.</p>
-  <div class="card">
-    <label for="tName" style="margin-top:0">Nome</label>
-    <input class="fld" id="tName" autocomplete="off">
-    <label for="tRole">Função</label>
-    <input class="fld" id="tRole" autocomplete="off" placeholder="Ex.: cabeleireira, manicure">
-    <label for="tPhone">Telefone</label>
-    <input class="fld" id="tPhone" type="tel" inputmode="tel">
-    <p class="err" id="tErr" role="alert"></p>
-    <div class="row"><button class="btn" id="tCancel" hidden>Cancelar</button><button class="btn pri" id="tSave">Salvar profissional</button></div>
-  </div>
-  <div id="teamList"></div>
-</section>
-
-<section id="v-precos" hidden>
-  <h2>Tabela de preços</h2>
-  <p class="hint">Cadastre os serviços do salão com tempo e valor.</p>
-  <div class="card">
-    <label for="sName" style="margin-top:0">Serviço</label>
-    <input class="fld" id="sName" autocomplete="off">
-    <label for="sCat">Categoria</label>
-    <select class="fld" id="sCat"></select>
-    <div class="g2">
-      <div><label for="sDur">Duração (min)</label><input class="fld" id="sDur" type="number" min="5" step="5" inputmode="numeric"></div>
-      <div><label for="sPrice">Valor (R$)</label><input class="fld" id="sPrice" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <button class="today" id="homeToday">Para hoje <span class="badge" id="homeTodayCount"></span></button>
+    <div class="grp" style="margin-top:26px">Acesso rápido</div>
+    <div class="home-grid" id="homeGrid">
+      <button class="hbtn pri" data-go="new"><span class="ic2">➕</span><span class="t">Novo horário</span><span class="d">Agendar cliente</span></button>
+      <button class="hbtn" data-go="agenda"><span class="ic2">📅</span><span class="t">Agenda</span><span class="d">Ver horários do dia</span></button>
+      <button class="hbtn" data-go="clientes"><span class="ic2">👥</span><span class="t">Clientes</span><span class="d">Contatos e WhatsApp</span></button>
+      <button class="hbtn" data-go="equipe"><span class="ic2">✂️</span><span class="t">Equipe</span><span class="d">Profissionais</span></button>
+      <button class="hbtn" data-go="precos"><span class="ic2">💰</span><span class="t">Preços</span><span class="d">Serviços e valores</span></button>
+      <button class="hbtn" data-go="perfil"><span class="ic2">⚙️</span><span class="t">Perfil</span><span class="d">Salão, Pix e tema</span></button>
     </div>
-    <p class="err" id="sErr" role="alert"></p>
-    <div class="row"><button class="btn" id="sCancel" hidden>Cancelar</button><button class="btn pri" id="sSave">Salvar serviço</button></div>
-  </div>
-  <div id="svcList"></div>
-</section>
+    <div class="coffee" style="margin-top:12px"><a href="https://livepix.gg/tvkrm" target="_blank" rel="noopener noreferrer">☕ Ajude o desenvolvedor </a></div>
+  </section>
 
-<section id="v-clientes" hidden>
-  <h2>Clientes</h2>
-  <p class="hint">Os contatos são salvos automaticamente ao agendar. Use o botão de WhatsApp para falar direto.</p>
-  <input class="fld" id="cliSearch" placeholder="Buscar por nome ou telefone" autocomplete="off">
-  <div class="row" style="margin:10px 0 14px"><button class="btn pri" id="cliNew">+ Novo contato</button></div>
-  <div id="cliList"></div>
-</section>
+  <!-- AGENDA -->
+  <section id="v-agenda" hidden>
+    <header>
+      <div class="brand">
+        <div class="logo" id="logo"></div>
+        <h1 id="brandName">Agenda do salão</h1>
+        <button class="ic sm" id="quickTheme" aria-label="Alternar entre tema claro e escuro">☾</button>
+      </div>
+      <div class="nav">
+        <button class="ic" id="prev" aria-label="Dia anterior">‹</button>
+        <div class="date" id="date"></div>
+        <button class="ic" id="next" aria-label="Próximo dia">›</button>
+      </div>
+      <button class="today" id="todayBtn">Para hoje <span class="badge" id="todayCount"></span></button>
+      <div class="chips" id="chips"></div>
+    </header>
+    <div class="sum" id="sum"></div>
+    <div id="list"></div>
+  </section>
 
-<section id="v-perfil" hidden>
-  <h2>Perfil do salão</h2>
-  <p class="hint">O nome e a logo aparecem no topo da agenda. Os dados de WhatsApp e Pix são usados nas mensagens.</p>
-  <div class="card">
-    <div style="display:flex;gap:14px;align-items:center">
-      <div class="logo big" id="logoBig"></div>
-      <div style="flex:1;min-width:0">
-        <label for="pLogo" style="margin-top:0">Logo do salão</label>
-        <input class="fld" id="pLogo" type="file" accept="image/*">
-        <button class="link small" id="pLogoRm" hidden>Remover logo</button>
+  <!-- EQUIPE -->
+  <section id="v-equipe" hidden>
+    <h2>Equipe</h2>
+    <p class="hint">Cadastre quem atende no salão.</p>
+    <div class="card">
+      <label for="tName" style="margin-top:0">Nome</label>
+      <input class="fld" id="tName" autocomplete="off">
+      <label for="tRole">Função</label>
+      <input class="fld" id="tRole" autocomplete="off" placeholder="Ex.: cabeleireira, manicure">
+      <label for="tPhone">Telefone</label>
+      <input class="fld" id="tPhone" type="tel" inputmode="tel">
+      <p class="err" id="tErr" role="alert"></p>
+      <div class="row"><button class="btn" id="tCancel" hidden>Cancelar</button><button class="btn pri" id="tSave">Salvar profissional</button></div>
+    </div>
+    <div id="teamList"></div>
+  </section>
+
+  <!-- PREÇOS -->
+  <section id="v-precos" hidden>
+    <h2>Tabela de preços</h2>
+    <p class="hint">Cadastre os serviços do salão com tempo e valor.</p>
+    <div class="card">
+      <label for="sName" style="margin-top:0">Serviço</label>
+      <input class="fld" id="sName" autocomplete="off">
+      <label for="sCat">Categoria</label>
+      <select class="fld" id="sCat"></select>
+      <div class="g2">
+        <div><label for="sDur">Duração (min)</label><input class="fld" id="sDur" type="number" min="5" step="5" inputmode="numeric"></div>
+        <div><label for="sPrice">Valor (R$)</label><input class="fld" id="sPrice" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      </div>
+      <p class="err" id="sErr" role="alert"></p>
+      <div class="row"><button class="btn" id="sCancel" hidden>Cancelar</button><button class="btn pri" id="sSave">Salvar serviço</button></div>
+    </div>
+    <div id="svcList"></div>
+  </section>
+
+  <!-- CLIENTES -->
+  <section id="v-clientes" hidden>
+    <h2>Clientes</h2>
+    <p class="hint">Os contatos são salvos automaticamente ao agendar. Use o botão de WhatsApp para falar direto.</p>
+    <input class="fld" id="cliSearch" placeholder="Buscar por nome ou telefone" autocomplete="off">
+    <div class="row" style="margin:10px 0 14px"><button class="btn pri" id="cliNew">+ Novo contato</button></div>
+    <div id="cliList"></div>
+  </section>
+
+  <!-- PERFIL -->
+  <section id="v-perfil" hidden>
+    <h2>Perfil do salão</h2>
+    <p class="hint">O nome e a logo aparecem no topo da agenda. Os dados de WhatsApp e Pix são usados nas mensagens.</p>
+    <div class="card">
+      <div style="display:flex;gap:14px;align-items:center">
+        <div class="logo big" id="logoBig"></div>
+        <div style="flex:1;min-width:0">
+          <label for="pLogo" style="margin-top:0">Logo do salão</label>
+          <input class="fld" id="pLogo" type="file" accept="image/*">
+          <button class="link small" id="pLogoRm" hidden>Remover logo</button>
+        </div>
+      </div>
+      <p class="err" id="pErr" role="alert" style="min-height:0;margin:6px 0 0"></p>
+      <label for="pName">Nome do salão</label>
+      <input class="fld" id="pName" autocomplete="off">
+      <label for="pWa">WhatsApp do salão</label>
+      <input class="fld" id="pWa" type="tel" inputmode="tel" placeholder="(11) 99999-9999">
+      <div class="row"><button class="btn pri" id="pSave">Salvar perfil</button></div>
+    </div>
+
+    <h2 style="font-size:1.3rem">Sincronização e Conta</h2>
+    <div class="card">
+      <div id="accountStatusBox"></div>
+      <div class="row" style="margin-top:10px" id="authActionRow">
+        <button class="btn pri" id="btnOpenAuth">Sincronizar / Ativar Pro</button>
+      </div>
+      <div class="row" style="margin-top:10px" id="logoutActionRow" hidden>
+        <button class="btn" id="accLogout">Sair da conta</button>
       </div>
     </div>
-    <p class="err" id="pErr" role="alert" style="min-height:0;margin:6px 0 0"></p>
-    <label for="pName">Nome do salão</label>
-    <input class="fld" id="pName" autocomplete="off">
-    <label for="pWa">WhatsApp do salão</label>
-    <input class="fld" id="pWa" type="tel" inputmode="tel" placeholder="(11) 99999-9999">
-    <div class="row"><button class="btn pri" id="pSave">Salvar perfil</button></div>
-  </div>
-  <h2 style="font-size:1.3rem">Pagamentos</h2>
-  <div class="card">
-    <label for="pPix" style="margin-top:0">Chave Pix</label>
-    <input class="fld" id="pPix" placeholder="telefone, e-mail, CPF/CNPJ ou aleatória">
-    <label for="pPixName">Nome do titular do Pix</label>
-    <input class="fld" id="pPixName" autocomplete="off">
-    <label for="pPayNote">Observação na cobrança (opcional)</label>
-    <textarea class="fld" id="pPayNote" rows="3" placeholder="Ex.: envie o comprovante por aqui."></textarea>
-    <div class="row"><button class="btn pri" id="pPaySave">Salvar pagamento</button></div>
-  </div>
-  <h2 style="font-size:1.3rem">Assinatura</h2>
-  <div class="card">
-    <div id="subPerfilBox"></div>
-    <div class="row" style="margin-top:10px"><button class="btn pri" id="subOpen">Gerenciar assinatura</button></div>
-  </div>
-  <h2 style="font-size:1.3rem">Aparência</h2>
-  <div class="card">
-    <label style="margin-top:0">Modo</label>
-    <div class="seg" id="modeSeg">
-      <button data-mode="auto">Automático</button><button data-mode="light">Claro</button><button data-mode="dark">Escuro</button>
+
+    <h2 style="font-size:1.3rem">Pagamentos</h2>
+    <div class="card">
+      <label for="pPix" style="margin-top:0">Chave Pix</label>
+      <input class="fld" id="pPix" placeholder="telefone, e-mail, CPF/CNPJ ou aleatória">
+      <label for="pPixName">Nome do titular do Pix</label>
+      <input class="fld" id="pPixName" autocomplete="off">
+      <label for="pPayNote">Observação na cobrança (opcional)</label>
+      <textarea class="fld" id="pPayNote" rows="3" placeholder="Ex.: envie o comprovante por aqui."></textarea>
+      <div class="row"><button class="btn pri" id="pPaySave">Salvar pagamento</button></div>
     </div>
-    <label>Cor do tema</label>
-    <div class="seg" id="accSeg">
-      <button class="sw" data-acc="rosa" aria-label="Rosa" style="background:#a63a63"></button>
-      <button class="sw" data-acc="lavanda" aria-label="Lavanda" style="background:#7a4fb0"></button>
-      <button class="sw" data-acc="menta" aria-label="Menta" style="background:#2f8a76"></button>
-      <button class="sw" data-acc="dourado" aria-label="Dourado" style="background:#a9742a"></button>
+    <h2 style="font-size:1.3rem">Assinatura</h2>
+    <div class="card">
+      <div id="subPerfilBox"></div>
+      <div class="row" style="margin-top:10px"><button class="btn pri" id="subOpen">Gerenciar assinatura</button></div>
     </div>
-  </div>
-</section>
-<footer class="credit">Produzido por krm.org</footer>
+    <h2 style="font-size:1.3rem">Aparência</h2>
+    <div class="card">
+      <label style="margin-top:0">Modo</label>
+      <div class="seg" id="modeSeg">
+        <button data-mode="auto">Automático</button><button data-mode="light">Claro</button><button data-mode="dark">Escuro</button>
+      </div>
+      <label>Cor do tema</label>
+      <div class="seg" id="accSeg">
+        <button class="sw" data-acc="rosa" aria-label="Rosa" style="background:#a63a63"></button>
+        <button class="sw" data-acc="lavanda" aria-label="Lavanda" style="background:#7a4fb0"></button>
+        <button class="sw" data-acc="menta" aria-label="Menta" style="background:#2f8a76"></button>
+        <button class="sw" data-acc="dourado" aria-label="Dourado" style="background:#a9742a"></button>
+      </div>
+    </div>
+  </section>
+  <footer class="credit">Produzido por krm.org</footer>
 </main>
 
 <button class="fab" id="newBtn" hidden>+ Novo horário</button>
@@ -283,7 +303,10 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
   <div class="sheet">
     <h2>Novo horário</h2>
     <label for="fName">Cliente</label>
-    <input class="fld" id="fName" autocomplete="off">
+    <!-- Adicionado o list="clientOptions" e o datalist abaixo -->
+    <input class="fld" id="fName" list="clientOptions" autocomplete="off" placeholder="Digite ou selecione...">
+    <datalist id="clientOptions"></datalist>
+    
     <label for="fPhone">Telefone com DDD</label>
     <input class="fld" id="fPhone" type="tel" inputmode="tel">
     <label for="fSvc">Serviço</label>
@@ -340,6 +363,36 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
   </div>
 </dialog>
 
+<!-- DIALOG: LOGIN / SINCRONIZAÇÃO -->
+<dialog id="dlgAuth">
+  <div class="sheet">
+    <h2>Sincronizar e Ativar</h2>
+    <p class="hint">Crie uma conta para salvar seus dados na nuvem e não perdê-los.</p>
+    
+    <label for="authEmail" style="margin-top:0">E-mail</label>
+    <input class="fld" id="authEmail" type="email" autocomplete="email" placeholder="seu@email.com">
+    
+    <label for="authPass">Senha</label>
+    <input class="fld" id="authPass" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+
+    <label for="authCode">Código de Ativação (Opcional)</label>
+    <input class="fld" id="authCode" placeholder="Ex.: SALAO-PRO-2026..." style="font-family:ui-monospace,monospace;letter-spacing:.02em">
+    <p class="hint" style="font-size:.75rem;margin:4px 0 0">Deixe em branco se quiser apenas sincronizar (versão gratuita).</p>
+
+    <p class="err" id="authErr" role="alert"></p>
+    
+    <div class="row">
+      <button class="btn" id="authCancel">Cancelar</button>
+      <button class="btn pri" id="authSubmit">Entrar e Sincronizar</button>
+    </div>
+    
+    <!-- BOTÃO PARA PULAR A SINCRONIZAÇÃO -->
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="authSkip" style="font-size: 0.85rem; padding: 10px;">Pular sincronização (Ativar só no celular)</button>
+    </div>
+  </div>
+</dialog>
+
 <script>
 /* =========================================================
    CONFIGURAÇÃO COMERCIAL — edite aqui
@@ -347,13 +400,12 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 var TRIAL_DAYS = 30;
 var VENDEDOR_WA = '5511977246616'; /* ⚠️ TROQUE PELO SEU WHATSAPP */
 
-/* ⚠️ CONFIGURAÇÃO DO SUPABASE (JÁ PREENCHIDA COM SUA URL) */
 var SUPABASE_URL = 'https://xtyafdipylttlyudjub.supabase.co';
-var SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0eWFmZGlweWxsdHRseXVkanViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzQ2NTgsImV4cCI6MjExMTIxMDY1OH0.HKSHtiuszCC5_lDWY8uoZ2sOJTmXWZQWbGJ-ewu8vAE'; /* ⚠️ COLE SUA CHAVE COMPLETA AQUI */
+var SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0eWFmZGlweWxsdHRseXVkanViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzQ2NTgsImV4cCI6MjExMTIxMDY1OH0.HKSHtiuszCC5_lDWY8uoZ2sOJTmXWZQWbGJ-ewu8vAE';
 
 var SUB_PLANS = [
-  { id:'MENSAL', label:'Mensal', price:24.90, period:'mês', days:30,  note:'Cancele quando quiser', rec:false },
-  { id:'ANUAL',  label:'Anual',  price:199.90, period:'ano', days:365, note:'Economize 33%', rec:true }
+  { id:'MENSAL', label:'Mensal', price:15.00, period:'mês', days:30,  note:'Cancele quando quiser', rec:false },
+  { id:'ANUAL',  label:'Anual',  price:150.00, period:'ano', days:365, note:'Economize', rec:true }
 ];
 /* ========================================================= */
 
@@ -370,7 +422,12 @@ st.theme=st.theme||{mode:'auto',accent:'rosa'};
 st.sub=st.sub||{trialStart:null,plan:null,until:null};
 st.redeemed=st.redeemed||[];
 if(!st.sub.trialStart){st.sub.trialStart=Date.now();save()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+  if(typeof scheduleSync === 'function') scheduleSync();
+}
+
 var day=iso(new Date()),filter='all',editP=null,editS=null,editC=null,tab='home';
 var selectedPlan = SUB_PLANS.filter(function(p){return p.rec})[0] || SUB_PLANS[0];
 function $(id){return document.getElementById(id)}
@@ -398,6 +455,7 @@ function subStatus(){
   return 'expired';
 }
 function waEnabled(){return subStatus()!=='expired'}
+
 function gerarNonce(len){
   var out='', buf=null;
   if(window.crypto&&window.crypto.getRandomValues){buf=new Uint8Array(len);window.crypto.getRandomValues(buf)}
@@ -432,6 +490,8 @@ function validateLocal(raw){
   return {ok:true,plan:p.plan,until:until.getTime(),full:p.full};
 }
 async function activateCode(raw){
+  if(!raw) return {ok:true, isJustSync: true};
+  
   var v=validateLocal(raw);
   if(!v.ok)return v;
 
@@ -464,11 +524,6 @@ async function activateCode(raw){
   }
 }
 
-window._gerarCodigo=function(plan,dataISO){return gerarCodigo(plan,dataISO)};
-window._gerarPorDias=function(plan,dias){var d=new Date(Date.now()+dias*864e5);return gerarCodigo(plan,iso(d))};
-window._gerarLote=function(plan,dataISO,qtd){var arr=[];for(var i=0;i<(qtd||1);i++)arr.push(gerarCodigo(plan,dataISO));return arr.join('\n')};
-window._listarUsadosLocal=function(){return st.redeemed.slice()};
-
 function renderSubBanner(){
   var el=$('subBanner');if(!el)return;
   var s=subStatus();
@@ -482,6 +537,24 @@ function renderSubBanner(){
     el.hidden=false;
   }else{el.innerHTML='';el.hidden=true}
 }
+
+function renderAccountStatus() {
+  var b = $('accountStatusBox');
+  var authRow = $('authActionRow');
+  var logoutRow = $('logoutActionRow');
+  
+  if(currentUser) {
+    var ident = currentUser.email || currentUser.phone || 'Sincronizado';
+    b.innerHTML = '<div class="banner ok">✅ Dados na nuvem: <b>'+esc(ident)+'</b></div>';
+    authRow.hidden = true;
+    logoutRow.hidden = false;
+  } else {
+    b.innerHTML = '<div class="banner trial">⚠️ Modo Local. Seus dados estão apenas neste celular.<br>Crie uma conta para salvar na nuvem.</div>';
+    authRow.hidden = false;
+    logoutRow.hidden = true;
+  }
+}
+
 function renderSubPerfil(){
   var b=$('subPerfilBox');if(!b)return;
   var s=subStatus();
@@ -489,12 +562,14 @@ function renderSubPerfil(){
   else if(s==='active')b.innerHTML='<div class="banner ok">✅ Plano '+esc(st.sub.plan||'Pro')+' ativo até '+new Date(st.sub.until).toLocaleDateString('pt-BR')+'</div>';
   else b.innerHTML='<div class="banner exp">🔒 WhatsApp bloqueado — assine para desbloquear</div>';
 }
+
 function renderSubStatus(){
   var s=subStatus(),b=$('subStatusBox');if(!b)return;
   if(s==='trial')b.innerHTML='<div class="banner trial">🎁 Teste grátis — <b>'+trialDaysLeft()+' dia(s)</b> restante(s)</div>';
   else if(s==='active')b.innerHTML='<div class="banner ok">✅ Ativa até '+new Date(st.sub.until).toLocaleDateString('pt-BR')+'</div>';
   else b.innerHTML='<div class="banner exp">🔒 Trial encerrado — WhatsApp bloqueado</div>';
 }
+
 function renderPlans(){
   var el=$('plansBox');if(!el)return;
   el.innerHTML=SUB_PLANS.map(function(p){
@@ -518,8 +593,15 @@ function openSubDialog(){
   $('subErr').textContent='';$('subCode').value='';$('dlgSub').showModal();
 }
 $('subCancel').onclick=function(){$('dlgSub').close()};
+
 $('subActivate').onclick=async function(){
   var raw=$('subCode').value;
+  if(!currentUser) {
+    alert('Você precisa sincronizar uma conta primeiro antes de ativar um código.');
+    $('dlgSub').close();
+    $('btnOpenAuth').click();
+    return;
+  }
   $('subErr').textContent='';
   $('subActivate').disabled=true;
   $('subActivate').textContent='Verificando…';
@@ -528,7 +610,7 @@ $('subActivate').onclick=async function(){
   $('subActivate').textContent='Ativar';
   if(!r.ok){$('subErr').textContent=r.msg;return}
   $('dlgSub').close();
-  renderSubBanner();renderSubPerfil();renderAgenda();renderClients();renderTeam();renderHome();
+  renderSubBanner();renderSubPerfil();renderAgenda();renderClients();renderTeam();renderHome();renderAccountStatus();
   alert('✅ Assinatura ativada até '+new Date(r.until).toLocaleDateString('pt-BR'));
 };
 $('subOpen').onclick=openSubDialog;
@@ -573,7 +655,7 @@ function show(t){
   window.scrollTo(0,0);
   if(t==='home')renderHome();
   if(t==='clientes')renderClients();
-  if(t==='perfil')renderSubPerfil();
+  if(t==='perfil'){renderSubPerfil();renderAccountStatus();}
 }
 document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 
@@ -755,7 +837,23 @@ function fillSel(){
   CATS.forEach(function(c){var it=st.svcs.filter(function(s){return s.cat===c});if(it.length)h+='<optgroup label="'+c+'">'+it.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')+'</optgroup>'});
   $('fSvc').innerHTML=h;
   $('fPro').innerHTML='<option value="">'+(st.pros.length?'Selecione':'Cadastre a equipe na aba Equipe')+'</option>'+st.pros.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('');
+  
+  // Popula o autocompletar de clientes
+  var cl = '';
+  var uniqueNames = [...new Set(st.clients.map(function(c){return c.name;}))];
+  uniqueNames.forEach(function(n){ cl += '<option value="'+esc(n)+'"></option>'; });
+  $('clientOptions').innerHTML = cl;
 }
+
+// Preenche o telefone automaticamente se o nome digitado for de um cliente já cadastrado
+$('fName').addEventListener('input', function(){
+  var name = this.value.trim().toLowerCase();
+  var found = st.clients.find(function(c){ return c.name.toLowerCase() === name; });
+  if(found) {
+    $('fPhone').value = fmtPhone(found.phone || '');
+  }
+});
+
 $('fSvc').onchange=function(){var s=st.svcs.filter(function(x){return x.id===$('fSvc').value})[0];if(s){$('fDur').value=s.dur||'';$('fPrice').value=s.price||''}};
 $('newBtn').onclick=function(){
   fillSel();['fName','fPhone','fTime','fDur','fPrice'].forEach(function(i){$(i).value=''});
@@ -885,12 +983,223 @@ $('accSeg').onclick=function(e){var b=e.target.closest('[data-acc]');if(!b)retur
 $('quickTheme').onclick=function(){st.theme.mode=effMode()==='dark'?'light':'dark';save();applyTheme()};
 if(mq&&mq.addEventListener)mq.addEventListener('change',function(){if(st.theme.mode==='auto')applyTheme()});
 
+/* =========================================================
+   SYNC COM SUPABASE (auth + dados)
+   ========================================================= */
+var sb = null;
+var currentUser = null;
+var syncTimer = null;
+var syncRunning = false;
+var syncPending = false;
+
+function initSupabase(){
+  if(!window.supabase){ console.warn('SDK supabase-js não carregado'); return false; }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+  return true;
+}
+
+async function pullFromCloud(){
+  if(!sb || !currentUser) return null;
+  var { data, error } = await sb.from('salon_data').select('data').maybeSingle();
+  if(error){ console.error('pull', error); return null; }
+  return data && data.data ? data.data : null;
+}
+
+async function pushToCloud(){
+  if(!sb || !currentUser) return;
+  if(syncRunning){ syncPending = true; return; }
+  syncRunning = true;
+  try{
+    var payload = {
+      user_id: currentUser.id,
+      data: {
+        appts: st.appts, pros: st.pros, svcs: st.svcs, clients: st.clients,
+        profile: st.profile, theme: st.theme, sub: st.sub, redeemed: st.redeemed
+      }
+    };
+    var { error } = await sb.from('salon_data').upsert(payload, { onConflict: 'user_id' });
+    if(error) console.error('push', error);
+  } finally{
+    syncRunning = false;
+    if(syncPending){ syncPending = false; pushToCloud(); }
+  }
+}
+
+function scheduleSync(){
+  if(!sb || !currentUser) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(pushToCloud, 1200);
+}
+
+function hydrateFieldsFromState(){
+  $('pName').value   = st.profile.name || '';
+  $('pWa').value     = st.profile.whatsapp || '';
+  $('pPix').value    = st.profile.pixKey || '';
+  $('pPixName').value= st.profile.pixName || '';
+  $('pPayNote').value= st.profile.payNote || '';
+}
+
+async function onLoggedIn(){
+  var s = await sb.auth.getSession();
+  if(!s || !s.data.session) return;
+  currentUser = s.data.session.user;
+  
+  var cloudData = await pullFromCloud();
+  if(cloudData){
+    st = Object.assign({}, st, cloudData);
+    try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){}
+  } else {
+    await pushToCloud();
+  }
+
+  hydrateFieldsFromState();
+  applyTheme(); renderProfile(); renderAgenda(); renderTeam();
+  renderSvcs(); renderHome(); renderSubPerfil(); renderAccountStatus();
+  show('home');
+}
+
+async function boot(){
+  if(!initSupabase()) return;
+  var s = await sb.auth.getSession();
+  if(s && s.data.session){ 
+    await onLoggedIn(); 
+  } else { 
+    renderAccountStatus();
+    show('home'); 
+  }
+
+  sb.auth.onAuthStateChange(function(event, session){
+    if(event === 'SIGNED_OUT'){ currentUser = null; renderAccountStatus(); show('home'); }
+  });
+}
+
+/* ---------- Autenticação via Dialog ---------- */
+$('btnOpenAuth').onclick = function() {
+  $('authErr').textContent = '';
+  $('dlgAuth').showModal();
+};
+
+$('authCancel').onclick = function() {
+  $('dlgAuth').close();
+};
+
+// BOTÃO PARA PULAR A SINCRONIZAÇÃO E ATIVAR LOCALMENTE
+$('authSkip').onclick = async function() {
+  var code = $('authCode').value.trim();
+  
+  if(!code) {
+    $('dlgAuth').close();
+    return;
+  }
+  
+  var errEl = $('authErr');
+  errEl.textContent = '';
+  
+  var v = validateLocal(code);
+  if(!v.ok) {
+    errEl.textContent = 'Erro no código: ' + v.msg;
+    return;
+  }
+  
+  st.redeemed.push(v.full);
+  st.sub.plan = v.plan;
+  st.sub.until = v.until;
+  save();
+  
+  $('dlgAuth').close();
+  renderSubBanner(); renderSubPerfil(); renderAgenda(); renderClients(); renderTeam(); renderHome(); renderAccountStatus();
+  
+  alert('✅ Plano ' + v.plan + ' ativado localmente neste celular!');
+};
+
+$('authSubmit').onclick = async function() {
+  var email = $('authEmail').value.trim();
+  var pass = $('authPass').value;
+  var code = $('authCode').value.trim();
+  var errEl = $('authErr');
+  
+  errEl.textContent = '';
+  if(!email || !pass) {
+    errEl.textContent = 'Preencha e-mail e senha para criar a conta.';
+    return;
+  }
+  if(pass.length < 6) {
+    errEl.textContent = 'A senha deve ter pelo menos 6 caracteres.';
+    return;
+  }
+
+  this.disabled = true;
+  this.textContent = 'Processando...';
+
+  var { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  
+  if(error && error.message.includes('Invalid login credentials')) {
+    var resSignUp = await sb.auth.signUp({ email, password: pass });
+    if(resSignUp.error) {
+      errEl.textContent = resSignUp.error.message;
+      this.disabled = false;
+      this.textContent = 'Entrar e Sincronizar';
+      return;
+    }
+    if(resSignUp.data.user && !resSignUp.data.session) {
+      errEl.textContent = 'Conta criada. Verifique seu e-mail para confirmar e depois entre.';
+      this.disabled = false;
+      this.textContent = 'Entrar e Sincronizar';
+      return;
+    }
+    data = resSignUp.data;
+  } else if (error) {
+    errEl.textContent = error.message;
+    this.disabled = false;
+    this.textContent = 'Entrar e Sincronizar';
+    return;
+  }
+
+  currentUser = data.user || (data.session && data.session.user);
+  if(!currentUser) {
+    var s = await sb.auth.getSession();
+    currentUser = s.data.session.user;
+  }
+
+  if(code) {
+    var r = await activateCode(code);
+    if(!r.ok) {
+      errEl.textContent = 'Conta criada, mas o código é inválido: ' + r.msg;
+      this.disabled = false;
+      this.textContent = 'Entrar e Sincronizar';
+      return;
+    }
+  }
+
+  await onLoggedIn();
+  $('dlgAuth').close();
+  
+  this.disabled = false;
+  this.textContent = 'Entrar e Sincronizar';
+  $('authEmail').value = '';
+  $('authPass').value = '';
+  $('authCode').value = '';
+  
+  if(code) alert('✅ Conta sincronizada e código Pro ativado com sucesso!');
+  else alert('✅ Conta sincronizada com sucesso!');
+};
+
+$('accLogout').onclick = async function(){
+  if(!confirm('Sair da conta? Seus dados continuarão salvos na nuvem.')) return;
+  await sb.auth.signOut();
+  currentUser = null;
+  renderAccountStatus();
+  show('home');
+};
+
 /* ---------- Init ---------- */
-$('pName').value=st.profile.name||'';$('pWa').value=st.profile.whatsapp||'';
-$('pPix').value=st.profile.pixKey||'';$('pPixName').value=st.profile.pixName||'';$('pPayNote').value=st.profile.payNote||'';
+hydrateFieldsFromState();
 applyTheme();renderProfile();renderAgenda();renderTeam();renderSvcs();renderHome();renderSubPerfil();
-show('home');
 setInterval(function(){renderSubBanner();renderSubPerfil()},60000);
+
+boot();
 </script>
 </body>
 </html>
