@@ -6,8 +6,6 @@
 <meta name="theme-color" content="#fbf0f2">
 <title>Agenda do Salão</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Marcellus&display=swap" rel="stylesheet">
-<!-- BIBLIOTECA DO SUPABASE -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--bg:#fbf0f2;--surface:#fffafb;--ink:#3a2530;--muted:#86707a;--line:#f0d9df;--accent:#a63a63;--accent-ink:#fff;--soft:#f7dfe6;--ok:#4f9582;--danger:#b3374f;--pay-pend-bg:#fbeecd;--pay-pend-ink:#7a5100;--pay-ok-bg:#d9efe5;--pay-ok-ink:#1f6a52;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1419;--surface:#2b1d24;--ink:#f8e9ee;--muted:#c0a5af;--line:#46313b;--accent:#e58bb0;--accent-ink:#2b1119;--soft:#3a2630;--ok:#7fd0b9;--danger:#ff9aae;--pay-pend-bg:#3a2c0f;--pay-pend-ink:#f2cf7e;--pay-ok-bg:#1d3a30;--pay-ok-ink:#8fe0c3;color-scheme:dark}}
@@ -130,32 +128,10 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 .plan .pv small{font-size:.72rem;color:var(--muted);font-family:Figtree,sans-serif;font-weight:600}
 .plan .ps{font-size:.72rem;color:var(--muted);font-weight:600}
 .plan.rec .ps{color:var(--accent);font-weight:800}
-/* Sincronização */
-#syncStatus{font-size:.7rem;color:var(--muted);position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);background:var(--surface);padding:4px 12px;border-radius:999px;border:1px solid var(--line);opacity:0;transition:opacity .3s;pointer-events:none;z-index:100}
-#syncStatus.show{opacity:1}
 </style>
 </head>
 <body>
-<div id="syncStatus">☁️ Sincronizando...</div>
 <main>
-<!-- TELA DE LOGIN -->
-<section id="v-login" hidden style="padding-top:40px">
-  <div class="home-hero">
-    <div class="logo big" style="background:var(--accent);color:#fff">✂</div>
-    <h2>Bem-vinda!</h2>
-    <p>Entre para acessar sua agenda em qualquer aparelho.</p>
-  </div>
-  <div class="card">
-    <label for="authEmail">E-mail</label>
-    <input class="fld" id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email">
-    <label for="authPass">Senha</label>
-    <input class="fld" id="authPass" type="password" placeholder="Sua senha secreta" autocomplete="current-password">
-    <p class="err" id="authErr" role="alert"></p>
-    <div class="row"><button class="btn" id="btnSignup">Criar conta</button><button class="btn pri" id="btnLogin">Entrar</button></div>
-    <div class="row" style="margin-top:16px"><button class="link" id="btnForgot" style="width:100%;text-align:center">Esqueci minha senha</button></div>
-  </div>
-</section>
-
 <section id="v-home" hidden>
   <div class="home-hero">
     <div class="logo big" id="logoHome"></div>
@@ -177,7 +153,7 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
     <button class="hbtn" data-go="precos"><span class="ic2">💰</span><span class="t">Preços</span><span class="d">Serviços e valores</span></button>
     <button class="hbtn" data-go="perfil"><span class="ic2">⚙️</span><span class="t">Perfil</span><span class="d">Salão, Pix e tema</span></button>
   </div>
-  <div class="coffee" style="margin-top:12px"><a href="https://livepix.gg/tvkrm" target="_blank" rel="noopener noreferrer">☕ Ajude o desenvolvedor</a></div>
+  <div class="coffee" style="margin-top:12px"><a href="https://livepix.gg/tvkrm" target="_blank" rel="noopener noreferrer">☕ Ajude o desenvolvedor </a></div>
 </section>
 
 <section id="v-agenda" hidden>
@@ -289,13 +265,12 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
       <button class="sw" data-acc="dourado" aria-label="Dourado" style="background:#a9742a"></button>
     </div>
   </div>
-  <div class="row" style="margin-top:20px"><button class="btn" id="btnLogout" style="color:var(--danger);border-color:var(--danger)">Sair da conta</button></div>
 </section>
 <footer class="credit">Produzido por krm.org</footer>
 </main>
 
 <button class="fab" id="newBtn" hidden>+ Novo horário</button>
-<nav class="tabs" role="tablist" aria-label="Seções" style="display:none;">
+<nav class="tabs" role="tablist" aria-label="Seções">
   <button role="tab" data-tab="home" aria-selected="true">Início</button>
   <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
   <button role="tab" data-tab="equipe" aria-selected="false">Equipe</button>
@@ -372,28 +347,21 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 var TRIAL_DAYS = 30;
 var VENDEDOR_WA = '5511977246616'; /* ⚠️ TROQUE PELO SEU WHATSAPP */
 
-var SUPABASE_URL = 'https://xtyafdipyllttlyudjub.supabase.co/rest/v1/';
-var SUPABASE_ANON = 'sb_publishable_RUj3ZWfebglS6FaopvaSUw_-k7-VYf7'; /* ⚠️ COLE A SUA CHAVE PUBLISHABLE KEY AQUI (SEM OS PONTINHOS) */
+/* ⚠️ CONFIGURAÇÃO DO SUPABASE (JÁ PREENCHIDA COM SUA URL) */
+var SUPABASE_URL = 'https://xtyafdipylttlyudjub.supabase.co';
+var SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0eWFmZGlweWxsdHRseXVkanViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzQ2NTgsImV4cCI6MjExMTIxMDY1OH0.HKSHtiuszCC5_lDWY8uoZ2sOJTmXWZQWbGJ-ewu8vAE'; /* ⚠️ COLE SUA CHAVE COMPLETA AQUI */
 
 var SUB_PLANS = [
-  { id:'MENSAL', label:'Mensal', price:15.00, period:'mês', days:30,  note:'Cancele quando quiser', rec:false },
-  { id:'ANUAL',  label:'Anual',  price:150.00, period:'ano', days:365, note:'Economize', rec:true }
+  { id:'MENSAL', label:'Mensal', price:24.90, period:'mês', days:30,  note:'Cancele quando quiser', rec:false },
+  { id:'ANUAL',  label:'Anual',  price:199.90, period:'ano', days:365, note:'Economize 33%', rec:true }
 ];
 /* ========================================================= */
-
-/* Inicializa o Supabase */
-var supabaseClient = null;
-if(window.supabase && SUPABASE_URL.indexOf('http')===0 && SUPABASE_ANON.length > 20) {
-  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
-}
 
 var KEY='agenda-salao-v3';
 var COLORS=['#a63a63','#4f9582','#c98a2e','#5b78c4','#8d5fb0','#c9604a'];
 var CATS=['Cabelo','Unhas','Sobrancelhas e cílios','Maquiagem','Estética facial','Estética corporal','Depilação','Barba','Outros'];
 var NONCE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var st={appts:[],pros:[],svcs:[],clients:[]};
-var currentUser=null;
-
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.appts&&o.pros&&o.svcs)st=o}}catch(e){}
 st.clients=st.clients||[];
 st.profile=st.profile||{name:'',logo:''};
@@ -402,17 +370,7 @@ st.theme=st.theme||{mode:'auto',accent:'rosa'};
 st.sub=st.sub||{trialStart:null,plan:null,until:null};
 st.redeemed=st.redeemed||[];
 if(!st.sub.trialStart){st.sub.trialStart=Date.now();save()}
-
-function showSync(){var el=$('syncStatus');if(el){el.classList.add('show');setTimeout(function(){el.classList.remove('show')},1500)}}
-async function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
-  if(currentUser && supabaseClient){
-    showSync();
-    try {
-      await supabaseClient.from('salon_data').upsert({ id: currentUser.id, state: st, updated_at: new Date() });
-    } catch(e) { console.error('Erro ao salvar na nuvem:', e); }
-  }
-}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
 var day=iso(new Date()),filter='all',editP=null,editS=null,editC=null,tab='home';
 var selectedPlan = SUB_PLANS.filter(function(p){return p.rec})[0] || SUB_PLANS[0];
 function $(id){return document.getElementById(id)}
@@ -429,89 +387,6 @@ function color(id){var i=st.pros.indexOf(proById(id));return i<0?'#9a8a90':COLOR
 function shift(n){var p=day.split('-');day=iso(new Date(+p[0],+p[1]-1,+p[2]+n));renderAgenda()}
 function confirmBtn(b){if(b.dataset.armed)return true;b.dataset.armed='1';b.textContent='Confirmar';return false}
 function fmtDateBR(d){return d.split('-').reverse().join('/')}
-
-/* ---------- Autenticação ---------- */
-async function handleLogin(){
-  if(!supabaseClient){$('authErr').textContent='Supabase não configurado. Verifique as chaves no código.';return}
-  var email=$('authEmail').value.trim(), pass=$('authPass').value;
-  if(!email || !pass){$('authErr').textContent='Preencha e-mail e senha.';return}
-  $('btnLogin').disabled=true;$('btnLogin').textContent='Entrando...';
-  var { data, error } = await supabaseClient.auth.signInWithPassword({ email: email, password: pass });
-  if(error){$('authErr').textContent=error.message;$('btnLogin').disabled=false;$('btnLogin').textContent='Entrar';}
-}
-async function handleSignup(){
-  if(!supabaseClient){$('authErr').textContent='Supabase não configurado. Verifique as chaves no código.';return}
-  var email=$('authEmail').value.trim(), pass=$('authPass').value;
-  if(!email || pass.length<6){$('authErr').textContent='E-mail válido e senha de no mínimo 6 dígitos.';return}
-  $('btnSignup').disabled=true;$('btnSignup').textContent='Criando...';
-  var { data, error } = await supabaseClient.auth.signUp({ email: email, password: pass });
-  if(error){$('authErr').textContent=error.message;$('btnSignup').disabled=false;$('btnSignup').textContent='Criar conta';}
-  else if(data.user && data.session==null){
-    $('authErr').textContent='Conta criada! Verifique seu e-mail para confirmar.';
-    $('btnSignup').disabled=false;$('btnSignup').textContent='Criar conta';
-  }
-}
-$('btnLogin').onclick=handleLogin;
-$('btnSignup').onclick=handleSignup;
-$('btnForgot').onclick=async function(){
-  var email=$('authEmail').value.trim();
-  if(!email){$('authErr').textContent='Digite seu e-mail primeiro.';return}
-  var { error } = await supabaseClient.auth.resetPasswordForEmail(email);
-  if(error)$('authErr').textContent=error.message;
-  else $('authErr').textContent='Link de recuperação enviado para o e-mail!';
-};
-$('btnLogout').onclick=async function(){
-  if(confirm('Tem certeza que deseja sair? Seus dados estão salvos na nuvem.')){
-    await supabaseClient.auth.signOut();
-  }
-};
-
-/* ---------- Carregamento de Dados ---------- */
-async function loadCloudData(){
-  if(!supabaseClient || !currentUser)return;
-  var { data, error } = await supabaseClient.from('salon_data').select('state').eq('id', currentUser.id).single();
-  if(data && data.state){
-    // Atualiza o estado local com o da nuvem
-    st = data.state;
-    st.clients=st.clients||[];st.profile=st.profile||{name:'',logo:''};
-    ['whatsapp','pixKey','pixName','payNote'].forEach(function(k){if(typeof st.profile[k]!=='string')st.profile[k]=''});
-    st.theme=st.theme||{mode:'auto',accent:'rosa'};
-    st.sub=st.sub||{trialStart:null,plan:null,until:null};
-    st.redeemed=st.redeemed||[];
-    try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
-    initUI();
-  } else {
-    // Se não tem dados na nuvem, envia os locais para a nuvem (migração)
-    await save();
-    initUI();
-  }
-}
-
-function initUI(){
-  applyTheme();renderProfile();renderAgenda();renderTeam();renderSvcs();renderHome();renderSubPerfil();
-  show('home');
-}
-
-// Monitorar status de login
-if(supabaseClient){
-  supabaseClient.auth.onAuthStateChange((event, session) => {
-    if(session){
-      currentUser = session.user;
-      $('v-login').hidden = true;
-      document.querySelector('.tabs').style.display = 'flex'; // <--- CORREÇÃO: MOSTRA O MENU
-      loadCloudData();
-    } else {
-      currentUser = null;
-      $('v-login').hidden = false;
-      ['home','agenda','equipe','precos','clientes','perfil'].forEach(function(n){$('v-'+n).hidden=true});
-      document.querySelector('.tabs').style.display = 'none';
-      $('newBtn').hidden = true;
-    }
-  });
-} else {
-  // Fallback se não tiver supabase
-  $('v-login').hidden = false;
-}
 
 /* ---------- Assinatura ---------- */
 function trialEndMs(){return st.sub.trialStart+TRIAL_DAYS*864e5}
@@ -559,37 +434,52 @@ function validateLocal(raw){
 async function activateCode(raw){
   var v=validateLocal(raw);
   if(!v.ok)return v;
-  if(!supabaseClient){
-    st.redeemed.push(v.full);st.sub.plan=v.plan;st.sub.until=v.until;save();
+
+  if(!SUPABASE_URL || !SUPABASE_ANON){
+    st.redeemed.push(v.full);
+    st.sub.plan=v.plan; st.sub.until=v.until; save();
     return {ok:true,plan:v.plan,until:v.until};
   }
+
   try{
     var res=await fetch(SUPABASE_URL+'/rest/v1/rpc/redeem_code',{
-      method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON},
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'apikey':SUPABASE_ANON,
+        'Authorization':'Bearer '+SUPABASE_ANON
+      },
       body:JSON.stringify({p_code:v.full})
     });
-    if(!res.ok) return {ok:false,msg:'Erro de conexão ('+res.status+').'};
+    if(!res.ok) return {ok:false,msg:'Erro de conexão ('+res.status+'). Tente novamente.'};
     var json=await res.json();
-    if(!json||json.ok!==true) return {ok:false,msg:(json&&json.msg)||'Código já utilizado.'};
-    st.redeemed.push(v.full);st.sub.plan=v.plan;st.sub.until=new Date(json.until).getTime();save();
+    if(!json||json.ok!==true) return {ok:false,msg:(json&&json.msg)||'Código inválido ou já utilizado.'};
+    st.redeemed.push(v.full);
+    st.sub.plan=v.plan;
+    st.sub.until=new Date(json.until).getTime();
+    save();
     return {ok:true,plan:v.plan,until:st.sub.until};
-  }catch(err){return {ok:false,msg:'Sem conexão com o servidor.'};}
+  }catch(err){
+    return {ok:false,msg:'Sem conexão. Verifique a internet e tente novamente.'};
+  }
 }
 
 window._gerarCodigo=function(plan,dataISO){return gerarCodigo(plan,dataISO)};
 window._gerarPorDias=function(plan,dias){var d=new Date(Date.now()+dias*864e5);return gerarCodigo(plan,iso(d))};
 window._gerarLote=function(plan,dataISO,qtd){var arr=[];for(var i=0;i<(qtd||1);i++)arr.push(gerarCodigo(plan,dataISO));return arr.join('\n')};
+window._listarUsadosLocal=function(){return st.redeemed.slice()};
 
-/* ---------- UI de assinatura ---------- */
 function renderSubBanner(){
   var el=$('subBanner');if(!el)return;
   var s=subStatus();
   if(s==='trial'){
     var dLeft=trialDaysLeft();var cls=dLeft<=1?'warn':'trial';
     var msg=dLeft>1?'🎁 Teste grátis: <b>'+dLeft+' dias</b> restantes':'⏰ <b>Último dia</b> do teste grátis';
-    el.innerHTML='<div class="banner '+cls+'"><span>'+msg+'</span> <button class="link" type="button" data-lock="1">Assinar</button></div>';el.hidden=false;
+    el.innerHTML='<div class="banner '+cls+'"><span>'+msg+'</span> <button class="link" type="button" data-lock="1">Assinar</button></div>';
+    el.hidden=false;
   }else if(s==='expired'){
-    el.innerHTML='<div class="banner exp">🔒 WhatsApp bloqueado. <button class="link" type="button" data-lock="1">Assinar</button></div>';el.hidden=false;
+    el.innerHTML='<div class="banner exp">🔒 WhatsApp bloqueado. <button class="link" type="button" data-lock="1">Assinar para desbloquear</button></div>';
+    el.hidden=false;
   }else{el.innerHTML='';el.hidden=true}
 }
 function renderSubPerfil(){
@@ -620,7 +510,8 @@ function updateBuyLink(){
 }
 $('plansBox').onclick=function(e){
   var b=e.target.closest('[data-plan]');if(!b)return;
-  selectedPlan=SUB_PLANS.filter(function(p){return p.id===b.dataset.plan})[0];renderPlans();updateBuyLink();
+  selectedPlan=SUB_PLANS.filter(function(p){return p.id===b.dataset.plan})[0];
+  renderPlans();updateBuyLink();
 };
 function openSubDialog(){
   renderSubStatus();renderPlans();updateBuyLink();
@@ -629,9 +520,12 @@ function openSubDialog(){
 $('subCancel').onclick=function(){$('dlgSub').close()};
 $('subActivate').onclick=async function(){
   var raw=$('subCode').value;
-  $('subErr').textContent='';$('subActivate').disabled=true;$('subActivate').textContent='Verificando…';
+  $('subErr').textContent='';
+  $('subActivate').disabled=true;
+  $('subActivate').textContent='Verificando…';
   var r=await activateCode(raw);
-  $('subActivate').disabled=false;$('subActivate').textContent='Ativar';
+  $('subActivate').disabled=false;
+  $('subActivate').textContent='Ativar';
   if(!r.ok){$('subErr').textContent=r.msg;return}
   $('dlgSub').close();
   renderSubBanner();renderSubPerfil();renderAgenda();renderClients();renderTeam();renderHome();
@@ -639,14 +533,17 @@ $('subActivate').onclick=async function(){
 };
 $('subOpen').onclick=openSubDialog;
 document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-lock]');if(t){e.preventDefault();openSubDialog()}
+  var t=e.target.closest('[data-lock]');
+  if(t){e.preventDefault();openSubDialog()}
 });
 
 /* ---------- WhatsApp ---------- */
 function waNum(p){
-  var d=String(p||'').replace(/\D/g,'');if(!d)return '';
+  var d=String(p||'').replace(/\D/g,'');
+  if(!d)return '';
   if(d.length>=12&&d.indexOf('55')===0)return d;
-  if(d.length===10||d.length===11)return '55'+d;return d;
+  if(d.length===10||d.length===11)return '55'+d;
+  return d;
 }
 function waHref(p,msg){var n=waNum(p);if(!n)return '';return 'https://wa.me/'+n+(msg?'?text='+encodeURIComponent(msg):'')}
 function salonName(){return st.profile.name||'Salão'}
@@ -657,7 +554,8 @@ function chargeMsg(a){
   if(a.price>0)s+='• Valor: '+brl(a.price)+'\n• Status: '+(a.paid?'pago ✅':'a receber')+'\n';
   if(st.profile.pixKey){s+='\nChave Pix: '+st.profile.pixKey+(st.profile.pixName?' ('+st.profile.pixName+')':'')+'\n'}
   if(st.profile.payNote)s+='\n'+st.profile.payNote+'\n';
-  s+='\nQualquer dúvida estou por aqui! 😊';return s;
+  s+='\nQualquer dúvida estou por aqui! 😊';
+  return s;
 }
 function thanksMsg(a){return 'Pagamento confirmado ✅ Obrigada pela preferência, '+a.name+'! Até '+fmtDateBR(a.date)+'.'}
 function waLinkHTML(href,label){
@@ -683,11 +581,13 @@ document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[dat
 function renderHome(){
   var t=todayList(), total=0, paid=0;
   t.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
-  $('homeCount').textContent=t.length;$('homePend').textContent=brl(total-paid);
+  $('homeCount').textContent=t.length;
+  $('homePend').textContent=brl(total-paid);
   updateBadge();renderSubBanner();
 }
 $('homeGrid').onclick=function(e){
-  var b=e.target.closest('[data-go]');if(!b)return;var g=b.dataset.go;
+  var b=e.target.closest('[data-go]');if(!b)return;
+  var g=b.dataset.go;
   if(g==='new'){$('newBtn').click();return}
   show(g);
 };
@@ -709,7 +609,8 @@ function renderAgenda(){
   var total=0,paid=0;list.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
   if(!list.length){
     $('sum').textContent='';
-    $('list').innerHTML='<div class="empty">Nenhum horário neste dia.<br>Toque em “Novo horário” para agendar.</div>';return;
+    $('list').innerHTML='<div class="empty">Nenhum horário neste dia.<br>Toque em “Novo horário” para agendar.</div>';
+    return;
   }
   var txt=list.length+(list.length===1?' horário':' horários');
   if(total>0){txt+=' · previsto '+brl(total);if(paid>0)txt+=' · '+brl(paid)+' recebido'}
@@ -987,8 +888,9 @@ if(mq&&mq.addEventListener)mq.addEventListener('change',function(){if(st.theme.m
 /* ---------- Init ---------- */
 $('pName').value=st.profile.name||'';$('pWa').value=st.profile.whatsapp||'';
 $('pPix').value=st.profile.pixKey||'';$('pPixName').value=st.profile.pixName||'';$('pPayNote').value=st.profile.payNote||'';
-
-setInterval(function(){ if(currentUser){ renderSubBanner(); renderSubPerfil(); } }, 60000);
+applyTheme();renderProfile();renderAgenda();renderTeam();renderSvcs();renderHome();renderSubPerfil();
+show('home');
+setInterval(function(){renderSubBanner();renderSubPerfil()},60000);
 </script>
 </body>
 </html>
