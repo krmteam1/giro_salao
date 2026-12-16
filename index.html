@@ -4,9 +4,207 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fbf0f2">
+
+<!-- Título (texto puro) -->
 <title>Agenda do Salão</title>
+
+<!-- Favicon -->
+<link rel="icon" type="image/png" href="logo.png">
+
+<!-- SEO básico -->
+<meta name="description" content="Agenda online para salões de beleza e barbearias. Organize horários, clientes e finanças em um só lugar. Grátis por 30 dias.">
+<meta name="keywords" content="agenda salão de beleza, sistema para salão, agendamento online, cabeleireiro, barbearia, gestão de salão">
+<meta name="author" content="krm.org">
+
+<!-- Prévia do link (WhatsApp / Facebook / LinkedIn) -->
+<meta property="og:title" content="Agenda do Salão">
+<meta property="og:description" content="Organize horários, clientes e finanças do seu salão. Teste grátis por 30 dias.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://giro-salao.web.app/">
+<meta property="og:image" content="https://giro-salao.web.app/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+
+<!-- Prévia no X / Twitter -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agenda do Salão">
+<meta name="twitter:description" content="Organize horários, clientes e finanças do seu salão. Teste grátis por 30 dias.">
+<meta name="twitter:image" content="https://giro-salao.web.app/preview.png">
+
+<!-- Dados estruturados para o Google -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BeautySalon",
+  "name": "Agenda do Salão",
+  "description": "Sistema de agendamento online para salões de beleza e barbearias. Organize horários, clientes e finanças em um só lugar.",
+  "url": "https://giro-salao.web.app/",
+  "telephone": "+55-11-994595518",
+  "priceRange": "$$",
+  "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "BR"
+  },
+  "areaServed": {
+    "@type": "Country",
+    "name": "Brasil"
+  }
+}
+</script>
+
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Marcellus&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- ==========================================================
+     FIREBASE — Auth + Firestore
+     ========================================================== -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
+import {
+  getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  signOut as fbSignOut, onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, getDocs,
+  collection, query, where, writeBatch
+} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCT5WPjxQo7N_kPH98VHVUrO_RXn6_AIC4",
+  authDomain: "giro-salao.firebaseapp.com",
+  projectId: "giro-salao",
+  storageBucket: "giro-salao.firebasestorage.app",
+  messagingSenderId: "1059211896355",
+  appId: "1:1059211896355:web:cb035e47a5625bb6767396",
+  measurementId: "G-61Y2DTJ0VW"
+};
+
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+const COLLECTIONS = ['professionals', 'services', 'clients', 'appointments'];
+const MAP = { professionals:'pros', services:'svcs', clients:'clients', appointments:'appts' };
+
+let _user = null;
+const _listeners = [];
+
+onAuthStateChanged(auth, (user) => {
+  _user = user;
+  _listeners.forEach(fn => { try { fn(user); } catch (e) { console.error(e); } });
+});
+
+window.FB = {
+  get user() { return _user; },
+
+  auth: {
+    async signInOrCreate(email, password) {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        return cred.user;
+      } catch (err) {
+        const notFound = err.code === 'auth/invalid-credential'
+                      || err.code === 'auth/user-not-found'
+                      || err.code === 'auth/wrong-password';
+        if (!notFound) throw err;
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          return cred.user;
+        } catch (err2) {
+          if (err2.code === 'auth/email-already-in-use') {
+            const e = new Error('Senha incorreta para esta conta.');
+            e.code = 'wrong-password';
+            throw e;
+          }
+          throw err2;
+        }
+      }
+    },
+
+    async signOut() { await fbSignOut(auth); },
+
+    onChange(fn) { _listeners.push(fn); }
+  },
+
+  data: {
+    async pullAll() {
+      if (!_user) throw new Error('Não autenticado');
+      const uid = _user.uid;
+      const out = {
+        profile:  { name:'', whatsapp:'', pixKey:'', pixName:'', payNote:'', logo:'' },
+        theme:    { mode:'auto', accent:'rosa' },
+        sub:      { trialStart: Date.now() },
+        pros: [], svcs: [], clients: [], appts: []
+      };
+
+      const pSnap = await getDoc(doc(db, 'salon_profiles', uid));
+      if (pSnap.exists()) {
+        const p = pSnap.data();
+        if (p.profile)  Object.assign(out.profile, p.profile);
+        if (p.theme)    Object.assign(out.theme, p.theme);
+        if (p.sub)      Object.assign(out.sub, p.sub);
+      }
+
+      for (const coll of COLLECTIONS) {
+        const q = query(collection(db, coll), where('userId', '==', uid));
+        const snap = await getDocs(q);
+        const items = [];
+        snap.forEach(d => {
+          const item = { ...d.data(), id: d.id };
+          delete item.userId;
+          items.push(item);
+        });
+        out[MAP[coll]] = items;
+      }
+
+      return out;
+    },
+
+    async pushAll(state) {
+      if (!_user) return;
+      const uid = _user.uid;
+      const batch = writeBatch(db);
+
+      batch.set(doc(db, 'salon_profiles', uid), {
+        userId: uid,
+        profile:  state.profile  || {},
+        theme:    state.theme    || {},
+        sub:      state.sub      || {}
+      }, { merge: true });
+
+      for (const coll of COLLECTIONS) {
+        const items = state[MAP[coll]] || [];
+        for (const item of items) {
+          batch.set(doc(db, coll, item.id), { ...item, userId: uid }, { merge: true });
+        }
+      }
+
+      const del = state._deleted || {};
+      const snapshot = {};
+      for (const coll of COLLECTIONS) {
+        snapshot[coll] = (del[MAP[coll]] || []).slice();
+        for (const id of snapshot[coll]) {
+          batch.delete(doc(db, coll, id));
+        }
+      }
+
+      await batch.commit();
+
+      if (state._deleted) {
+        for (const coll of COLLECTIONS) {
+          if (state._deleted[coll] && snapshot[coll].length) {
+            state._deleted[coll] = state._deleted[coll]
+              .filter(id => snapshot[coll].indexOf(id) < 0);
+          }
+        }
+      }
+    }
+  }
+};
+
+window.dispatchEvent(new Event('fb-ready'));
+</script>
+
 <style>
 :root{--bg:#fbf0f2;--surface:#fffafb;--ink:#3a2530;--muted:#86707a;--line:#f0d9df;--accent:#a63a63;--accent-ink:#fff;--soft:#f7dfe6;--ok:#4f9582;--danger:#b3374f;--pay-pend-bg:#fbeecd;--pay-pend-ink:#7a5100;--pay-ok-bg:#d9efe5;--pay-ok-ink:#1f6a52;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1419;--surface:#2b1d24;--ink:#f8e9ee;--muted:#c0a5af;--line:#46313b;--accent:#e58bb0;--accent-ink:#2b1119;--soft:#3a2630;--ok:#7fd0b9;--danger:#ff9aae;--pay-pend-bg:#3a2c0f;--pay-pend-ink:#f2cf7e;--pay-ok-bg:#1d3a30;--pay-ok-ink:#8fe0c3;color-scheme:dark}}
@@ -66,8 +264,9 @@ label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
 .svc .acts{grid-column:1/-1;justify-content:flex-end;margin-top:2px}
 .svc.dn{opacity:.55}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:14px 26px;font-weight:800;box-shadow:0 6px 18px rgba(120,30,70,.3);cursor:pointer;z-index:6}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:2px;justify-content:center;background:var(--surface);border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));z-index:7}
-.tabs button{flex:1;max-width:170px;border:0;background:none;border-radius:999px;padding:11px 2px;font-weight:600;color:var(--muted);cursor:pointer;font-size:.78rem;white-space:nowrap}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:2px;justify-content:center;background:var(--surface);border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px));z-index:7;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 0 auto;max-width:170px;border:0;background:none;border-radius:999px;padding:11px 5px;font-weight:600;color:var(--muted);cursor:pointer;font-size:clamp(.68rem,2.9vw,.78rem);white-space:nowrap}
 .tabs button[aria-selected="true"]{background:var(--soft);color:var(--accent)}
 dialog{border:0;border-radius:20px;padding:0;width:min(520px,calc(100% - 24px));background:var(--surface);color:var(--ink);max-height:92vh}
 dialog::backdrop{background:rgba(40,12,26,.5)}
@@ -81,7 +280,7 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 .logo.big{width:84px;height:84px;font-size:2rem}
 .ic.sm{width:38px;height:38px;font-size:1rem}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
-.seg button{flex:1;min-width:84px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 8px;font-weight:600;cursor:pointer}
+.seg button{flex:1;min-width:62px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 6px;font-weight:600;cursor:pointer;font-size:.85rem}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .seg .sw{flex:none;min-width:0;width:46px;height:46px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
 .seg .sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
@@ -94,15 +293,47 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 .credit{text-align:center;color:var(--muted);font-size:.8rem;margin:20px 0 0}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Início / Hero */
 .home-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 0 10px;gap:6px}
 .home-hero .logo{width:64px;height:64px;font-size:1.6rem}
-.home-hero h2{margin:0;font-size:1.7rem}
+.home-hero h2{margin:6px 0 0;font-size:1.7rem}
 .home-hero p{color:var(--muted);margin:0;font-size:.95rem}
 .home-hero .name{color:var(--accent);font-weight:600}
+
+/* Logo estilizada em destaque no Início */
+.home-hero .logo.brand-mark{
+  width:148px;
+  height:148px;
+  border-radius:28px;
+  background:#fdf5e8;              /* combina com o fundo creme da arte */
+  border:1px solid var(--line);
+  padding:4px;
+  box-shadow:0 12px 28px rgba(90,20,50,.14);
+  overflow:hidden;
+}
+.home-hero .logo.brand-mark img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  border-radius:22px;
+  display:block;
+}
+:root[data-theme="dark"] .home-hero .logo.brand-mark{
+  box-shadow:0 12px 28px rgba(0,0,0,.45);
+}
+@media (max-width:380px){
+  .home-hero .logo.brand-mark{width:124px;height:124px;border-radius:24px}
+  .home-hero .logo.brand-mark img{border-radius:18px}
+}
+
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
 .stat .v{font-family:Marcellus,Georgia,serif;font-size:1.7rem;color:var(--accent);line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stat .l{color:var(--muted);font-size:.8rem;margin-top:4px}
+.stat.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.stat.pri .v{color:var(--accent-ink)}
+.stat.pri .l{color:var(--accent-ink);opacity:.9}
 .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 16px}
 .hbtn{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:104px;transition:transform .06s}
 .hbtn:active{transform:scale(.98)}
@@ -111,37 +342,65 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 .hbtn .d{color:var(--muted);font-size:.78rem}
 .hbtn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .hbtn.pri .d{color:var(--accent-ink);opacity:.85}
-#subBanner{margin:0 0 12px}
-#subBanner:empty{display:none}
 .banner{border-radius:14px;padding:12px 14px;font-size:.9rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line)}
 .banner.trial{background:var(--soft);color:var(--accent)}
 .banner.warn{background:var(--pay-pend-bg);color:var(--pay-pend-ink)}
 .banner.exp{background:var(--pay-pend-bg);color:var(--pay-pend-ink);border-color:var(--pay-pend-ink)}
 .banner.ok{background:var(--pay-ok-bg);color:var(--pay-ok-ink)}
 .banner .link{padding:0;font-size:.9rem;text-decoration:underline}
-.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
-.plan{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
-.plan.rec{border-color:var(--accent);background:var(--soft)}
-.plan[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
-.plan .pn{font-weight:800;font-size:.9rem}
-.plan.rec .pn{color:var(--accent)}
-.plan .pv{font-family:Marcellus,Georgia,serif;font-size:1.5rem;color:var(--accent);margin:4px 0;line-height:1.1}
-.plan .pv small{font-size:.72rem;color:var(--muted);font-family:Figtree,sans-serif;font-weight:600}
-.plan .ps{font-size:.72rem;color:var(--muted);font-weight:600}
-.plan.rec .ps{color:var(--accent);font-weight:800}
+
+/* Dashboard / Ganhos */
+.dash-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.dash-bar-track{height:8px;border-radius:999px;background:var(--soft);overflow:hidden;display:flex;margin-top:10px}
+.dash-bar-track .p-paid{background:var(--accent);height:100%}
+.dash-bar-track .p-pend{background:var(--pay-pend-ink);opacity:.75;height:100%}
+.chart-card{padding:14px}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.chart-title{font-weight:800;font-size:.95rem}
+.chart-bars{display:flex;align-items:stretch;gap:3px;padding-top:6px;overflow-x:auto;scrollbar-width:none}
+.chart-bars::-webkit-scrollbar{display:none}
+.bar-col{flex:1 0 8px;min-width:8px;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer}
+.bar-area{height:104px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.bar-stack{width:100%;max-width:24px;border-radius:5px 5px 2px 2px;overflow:hidden;display:flex;flex-direction:column-reverse;transition:height .2s;background:var(--soft)}
+.bar-stack .b-paid{background:var(--accent);width:100%}
+.bar-stack .b-pend{background:var(--pay-pend-ink);opacity:.8;width:100%}
+.bar-lbl{font-size:.62rem;color:var(--muted);text-align:center;height:16px;line-height:16px;white-space:nowrap;overflow:hidden}
+.bar-col.sel .bar-lbl{font-weight:800;color:var(--accent)}
+.bar-col.sel .bar-stack{outline:2px solid var(--ink);outline-offset:1px}
+.chart-info{font-size:.82rem;color:var(--muted);margin-top:8px;min-height:1.2em}
+.chart-legend{display:flex;gap:14px;margin-top:8px;font-size:.75rem;color:var(--muted)}
+.chart-legend span{display:inline-flex;align-items:center;gap:5px}
+.leg-dot{width:9px;height:9px;border-radius:2px;display:inline-block}
+.dash-sub{font-size:.85rem;color:var(--muted);margin:0 0 6px}
+.dash-row{padding:10px 0;border-bottom:1px dashed var(--line)}
+.dash-row:last-child{border-bottom:0}
+.dash-row-top{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;font-weight:600}
+.dash-row-sub{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--muted);margin-top:2px}
+.progress-track{height:6px;background:var(--soft);border-radius:999px;margin-top:6px;overflow:hidden;display:flex}
+.progress-track .pt-paid{background:var(--accent);height:100%}
+.progress-track .pt-pend{background:var(--pay-pend-ink);opacity:.75;height:100%}
+
+/* Toast discreto de doação (aparece após o trial) */
+.coffee-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(136px + env(safe-area-inset-bottom,0px));background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:8;font-size:.85rem;max-width:calc(100% - 24px);animation:coffeeIn .35s ease}
+@keyframes coffeeIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.coffee-toast .ct-msg{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coffee-toast .btn-coffee{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:7px 14px;font-weight:800;text-decoration:none;font-size:.85rem;white-space:nowrap;border:0;cursor:pointer;flex:none}
+.coffee-toast .coffee-close{background:none;border:0;font-size:1.3rem;color:var(--muted);cursor:pointer;padding:0 4px;line-height:1;flex:none}
+@media (max-width:380px){.coffee-toast .ct-msg{display:none}}
 </style>
 </head>
 <body>
 <main>
-  
+
   <!-- INÍCIO -->
   <section id="v-home">
     <div class="home-hero">
-      <div class="logo big" id="logoHome"></div>
+      <div class="logo big brand-mark" id="logoHome">
+        <img src="logo.png" alt="Agenda do Salão">
+      </div>
       <h2>Olá! 👋</h2>
-      <p>Bem-vinda ao <span class="name" id="homeSalonName">seu salão</span></p>
+      <p>Bem-vindo(a) ao <span class="name" id="homeSalonName">seu salão</span></p>
     </div>
-    <div id="subBanner"></div>
     <div class="stats">
       <div class="stat"><div class="v" id="homeCount">0</div><div class="l">horários hoje</div></div>
       <div class="stat"><div class="v" id="homePend">R$ 0,00</div><div class="l">a receber hoje</div></div>
@@ -151,12 +410,13 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
     <div class="home-grid" id="homeGrid">
       <button class="hbtn pri" data-go="new"><span class="ic2">➕</span><span class="t">Novo horário</span><span class="d">Agendar cliente</span></button>
       <button class="hbtn" data-go="agenda"><span class="ic2">📅</span><span class="t">Agenda</span><span class="d">Ver horários do dia</span></button>
+      <button class="hbtn" data-go="ganhos"><span class="ic2">📊</span><span class="t">Ganhos</span><span class="d">Dashboard financeiro</span></button>
       <button class="hbtn" data-go="clientes"><span class="ic2">👥</span><span class="t">Clientes</span><span class="d">Contatos e WhatsApp</span></button>
       <button class="hbtn" data-go="equipe"><span class="ic2">✂️</span><span class="t">Equipe</span><span class="d">Profissionais</span></button>
       <button class="hbtn" data-go="precos"><span class="ic2">💰</span><span class="t">Preços</span><span class="d">Serviços e valores</span></button>
       <button class="hbtn" data-go="perfil"><span class="ic2">⚙️</span><span class="t">Perfil</span><span class="d">Salão, Pix e tema</span></button>
     </div>
-    <div class="coffee" style="margin-top:12px"><a href="https://link.mercadopago.com.br/krmorg" target="_blank" rel="noopener noreferrer">☕ Ajude o desenvolvedor </a></div>
+    <div class="coffee" style="margin-top:12px"><a href="https://link.mercadopago.com.br/krmorg" target="_blank" rel="noopener noreferrer">☕ Pague um café pro desenvolvedor</a></div>
   </section>
 
   <!-- AGENDA -->
@@ -177,6 +437,28 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
     </header>
     <div class="sum" id="sum"></div>
     <div id="list"></div>
+  </section>
+
+  <!-- GANHOS / DASHBOARD -->
+  <section id="v-ganhos" hidden>
+    <h2>Ganhos</h2>
+    <p class="hint">Acompanhe o faturamento do salão por período, serviço e profissional.</p>
+
+    <div class="seg" id="dashModeSeg">
+      <button type="button" data-dmode="today">Hoje</button>
+      <button type="button" data-dmode="7d">7 dias</button>
+      <button type="button" data-dmode="month">Mês</button>
+      <button type="button" data-dmode="year">Ano</button>
+      <button type="button" data-dmode="all">Tudo</button>
+    </div>
+
+    <div class="row" id="dashDateRow" style="margin-top:10px;align-items:center">
+      <input class="fld" id="dashMonth" type="month" style="flex:1">
+      <input class="fld" id="dashYear" type="number" min="2020" max="2100" step="1" style="flex:1" hidden>
+      <button class="btn" id="dashCopy" type="button" style="flex:none;padding:11px 14px;font-size:.85rem">Copiar</button>
+    </div>
+
+    <div id="dashBody"></div>
   </section>
 
   <!-- EQUIPE -->
@@ -249,7 +531,7 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
     <div class="card">
       <div id="accountStatusBox"></div>
       <div class="row" style="margin-top:10px" id="authActionRow">
-        <button class="btn pri" id="btnOpenAuth">Sincronizar / Ativar Pro</button>
+        <button class="btn pri" id="btnOpenAuth">Sincronizar na nuvem</button>
       </div>
       <div class="row" style="margin-top:10px" id="logoutActionRow" hidden>
         <button class="btn" id="accLogout">Sair da conta</button>
@@ -266,11 +548,22 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
       <textarea class="fld" id="pPayNote" rows="3" placeholder="Ex.: envie o comprovante por aqui."></textarea>
       <div class="row"><button class="btn pri" id="pPaySave">Salvar pagamento</button></div>
     </div>
-    <h2 style="font-size:1.3rem">Assinatura</h2>
+
+    <h2 style="font-size:1.3rem">Ajuda e Suporte</h2>
     <div class="card">
-      <div id="subPerfilBox"></div>
-      <div class="row" style="margin-top:10px"><button class="btn pri" id="subOpen">Gerenciar assinatura</button></div>
+      <p class="hint" style="margin-top:0">Encontrou um problema ou tem uma sugestão? Fale com a gente!</p>
+      <div class="row">
+        <a class="btn" href="https://signal.group/#CjQKID7PLrT-COFYQ2NfT5CCIUJAmEW2LuN6kTvuhCNKkpJvEhCs4WgD6K_GtjLcT7jPEBAc" style="text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:13px; font-weight:800;">Enviar Feedback</a>
+        <a class="btn pri" href="https://wa.me/5511994595518?text=Ol%C3%A1!%20Preciso%20de%20ajuda%20com%20o%20app." target="_blank" style="text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:13px; font-weight:800;">Falar comigo</a>
+      </div>
     </div>
+
+    <h2 style="font-size:1.3rem">Ajude o desenvolvedor</h2>
+    <div class="card">
+      <p class="hint" style="margin-top:0">O app é gratuito. Se ele te ajuda no dia a dia, considere pagar um café ☕</p>
+      <a class="btn pri" href="https://link.mercadopago.com.br/krmorg" target="_blank" rel="noopener" style="display:block; text-align:center; text-decoration:none; padding:13px; border-radius:12px; font-weight:800;">☕ Pague um café</a>
+    </div>
+
     <h2 style="font-size:1.3rem">Aparência</h2>
     <div class="card">
       <label style="margin-top:0">Modo</label>
@@ -293,20 +586,26 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
 <nav class="tabs" role="tablist" aria-label="Seções">
   <button role="tab" data-tab="home" aria-selected="true">Início</button>
   <button role="tab" data-tab="agenda" aria-selected="false">Agenda</button>
+  <button role="tab" data-tab="ganhos" aria-selected="false">Ganhos</button>
   <button role="tab" data-tab="equipe" aria-selected="false">Equipe</button>
   <button role="tab" data-tab="precos" aria-selected="false">Preços</button>
   <button role="tab" data-tab="clientes" aria-selected="false">Clientes</button>
   <button role="tab" data-tab="perfil" aria-selected="false">Perfil</button>
 </nav>
 
+<!-- Toast discreto de doação -->
+<div class="coffee-toast" id="coffeeToast" hidden>
+  <span class="ct-msg">Gostando do app?</span>
+  <a class="btn-coffee" href="https://link.mercadopago.com.br/krmorg" target="_blank" rel="noopener">☕ Pague um café</a>
+  <button class="coffee-close" id="coffeeClose" aria-label="Fechar">×</button>
+</div>
+
 <dialog id="dlg">
   <div class="sheet">
     <h2>Novo horário</h2>
     <label for="fName">Cliente</label>
-    <!-- Adicionado o list="clientOptions" e o datalist abaixo -->
     <input class="fld" id="fName" list="clientOptions" autocomplete="off" placeholder="Digite ou selecione...">
     <datalist id="clientOptions"></datalist>
-    
     <label for="fPhone">Telefone com DDD</label>
     <input class="fld" id="fPhone" type="tel" inputmode="tel">
     <label for="fSvc">Serviço</label>
@@ -348,79 +647,46 @@ dialog::backdrop{background:rgba(40,12,26,.5)}
   </div>
 </dialog>
 
-<dialog id="dlgSub">
-  <div class="sheet">
-    <h2>Assinatura Pro</h2>
-    <p class="hint">Desbloqueie lembretes, cobranças e agradecimentos via WhatsApp.</p>
-    <div id="subStatusBox"></div>
-    <div class="plans" id="plansBox"></div>
-    <a class="btn pri" id="subBuy" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;padding:13px;border-radius:12px;font-weight:800">Quero assinar pelo WhatsApp</a>
-    <label for="subCode" style="margin-top:14px">Código de ativação</label>
-    <input class="fld" id="subCode" placeholder="SALAO-PRO-20261231-K8M2QX-3B8N4Y" autocomplete="off" style="font-family:ui-monospace,monospace;letter-spacing:.02em">
-    <p class="hint" style="font-size:.8rem;margin:6px 0 0">Cada código só pode ser utilizado uma vez.</p>
-    <p class="err" id="subErr" role="alert"></p>
-    <div class="row"><button class="btn" id="subCancel">Fechar</button><button class="btn pri" id="subActivate">Ativar</button></div>
-  </div>
-</dialog>
-
-<!-- DIALOG: LOGIN / SINCRONIZAÇÃO -->
 <dialog id="dlgAuth">
   <div class="sheet">
-    <h2>Sincronizar e Ativar</h2>
+    <h2>Sincronizar na nuvem</h2>
     <p class="hint">Crie uma conta para salvar seus dados na nuvem e não perdê-los.</p>
-    
     <label for="authEmail" style="margin-top:0">E-mail</label>
     <input class="fld" id="authEmail" type="email" autocomplete="email" placeholder="seu@email.com">
-    
     <label for="authPass">Senha</label>
     <input class="fld" id="authPass" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
-
-    <label for="authCode">Código de Ativação (Opcional)</label>
-    <input class="fld" id="authCode" placeholder="Ex.: SALAO-PRO-2026..." style="font-family:ui-monospace,monospace;letter-spacing:.02em">
-    <p class="hint" style="font-size:.75rem;margin:4px 0 0">Deixe em branco se quiser apenas sincronizar (versão gratuita).</p>
-
     <p class="err" id="authErr" role="alert"></p>
-    
     <div class="row">
       <button class="btn" id="authCancel">Cancelar</button>
       <button class="btn pri" id="authSubmit">Entrar e Sincronizar</button>
     </div>
-    
-    <!-- BOTÃO PARA PULAR A SINCRONIZAÇÃO -->
     <div class="row" style="margin-top:10px">
-      <button class="btn" id="authSkip" style="font-size: 0.85rem; padding: 10px;">Pular sincronização (Ativar só no celular)</button>
+      <button class="btn" id="authSkip" style="font-size: 0.85rem; padding: 10px;">Pular sincronização (usar só neste celular)</button>
     </div>
   </div>
 </dialog>
 
 <script>
 /* =========================================================
-   CONFIGURAÇÃO COMERCIAL — edite aqui
+   CONFIGURAÇÃO
    ========================================================= */
 var TRIAL_DAYS = 30;
-var VENDEDOR_WA = '5511977246616'; /* ⚠️ TROQUE PELO SEU WHATSAPP */
-
-var SUPABASE_URL = 'https://xtyafdipylttlyudjub.supabase.co';
-var SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0eWFmZGlweWxsdHRseXVkanViIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2MzQ2NTgsImV4cCI6MjExMTIxMDY1OH0.HKSHtiuszCC5_lDWY8uoZ2sOJTmXWZQWbGJ-ewu8vAE';
-
-var SUB_PLANS = [
-  { id:'MENSAL', label:'Mensal', price:15.00, period:'mês', days:30,  note:'Cancele quando quiser', rec:false },
-  { id:'ANUAL',  label:'Anual',  price:150.00, period:'ano', days:365, note:'Economize', rec:true }
-];
+var COFFEE_URL = 'https://link.mercadopago.com.br/krmorg';
+var COFFEE_PROMPT_DAYS = 3;   /* intervalo mínimo entre aparições do toast */
 /* ========================================================= */
 
 var KEY='agenda-salao-v3';
 var COLORS=['#a63a63','#4f9582','#c98a2e','#5b78c4','#8d5fb0','#c9604a'];
 var CATS=['Cabelo','Unhas','Sobrancelhas e cílios','Maquiagem','Estética facial','Estética corporal','Depilação','Barba','Outros'];
-var NONCE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 var st={appts:[],pros:[],svcs:[],clients:[]};
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.appts&&o.pros&&o.svcs)st=o}}catch(e){}
 st.clients=st.clients||[];
+st._deleted=st._deleted||{};
 st.profile=st.profile||{name:'',logo:''};
 ['whatsapp','pixKey','pixName','payNote'].forEach(function(k){if(typeof st.profile[k]!=='string')st.profile[k]=''});
 st.theme=st.theme||{mode:'auto',accent:'rosa'};
-st.sub=st.sub||{trialStart:null,plan:null,until:null};
-st.redeemed=st.redeemed||[];
+st.sub=st.sub||{trialStart:null};
+st.coffee=st.coffee||{lastPrompt:0};
 if(!st.sub.trialStart){st.sub.trialStart=Date.now();save()}
 
 function save(){
@@ -429,7 +695,7 @@ function save(){
 }
 
 var day=iso(new Date()),filter='all',editP=null,editS=null,editC=null,tab='home';
-var selectedPlan = SUB_PLANS.filter(function(p){return p.rec})[0] || SUB_PLANS[0];
+var dashMode='month', dashMonth=iso(new Date()).slice(0,7), dashYear=new Date().getFullYear(), dashSelectedKey=null;
 function $(id){return document.getElementById(id)}
 function pad(n){return String(n).padStart(2,'0')}
 function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
@@ -444,107 +710,46 @@ function color(id){var i=st.pros.indexOf(proById(id));return i<0?'#9a8a90':COLOR
 function shift(n){var p=day.split('-');day=iso(new Date(+p[0],+p[1]-1,+p[2]+n));renderAgenda()}
 function confirmBtn(b){if(b.dataset.armed)return true;b.dataset.armed='1';b.textContent='Confirmar';return false}
 function fmtDateBR(d){return d.split('-').reverse().join('/')}
+function apptPrice(a){return +a.price || 0}
 
-/* ---------- Assinatura ---------- */
-function trialEndMs(){return st.sub.trialStart+TRIAL_DAYS*864e5}
-function trialDaysLeft(){return Math.max(0,Math.ceil((trialEndMs()-Date.now())/864e5))}
-function subStatus(){
-  var now=Date.now();
-  if(st.sub.until&&st.sub.until>now)return 'active';
-  if(now<trialEndMs())return 'trial';
-  return 'expired';
-}
-function waEnabled(){return subStatus()!=='expired'}
-
-function gerarNonce(len){
-  var out='', buf=null;
-  if(window.crypto&&window.crypto.getRandomValues){buf=new Uint8Array(len);window.crypto.getRandomValues(buf)}
-  for(var i=0;i<len;i++){var r=buf?buf[i]:Math.floor(Math.random()*256);out+=NONCE_CHARS[r%NONCE_CHARS.length]}
-  return out;
-}
-function hash6(s){
-  var h=2166136261>>>0;
-  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
-  var out='';
-  for(var i=0;i<6;i++){out+=NONCE_CHARS[h%NONCE_CHARS.length];h=Math.floor(h/NONCE_CHARS.length)}
-  return out;
-}
-function gerarCodigo(plan,dataISO){
-  var d=String(dataISO).replace(/-/g,'');
-  var nonce=gerarNonce(6);
-  return 'SALAO-'+plan+'-'+d+'-'+nonce+'-'+hash6(plan+d+nonce);
-}
-function parseCode(raw){
-  var s=String(raw||'').trim().toUpperCase().replace(/\s+/g,'');
-  var m=s.match(/^SALAO-([A-Z]{2,8})-(\d{8})-([A-Z0-9]{6})-([A-Z0-9]{6})$/);
-  if(!m)return null;
-  return { full:s, plan:m[1], date:m[2], nonce:m[3], check:m[4] };
-}
-function validateLocal(raw){
-  var p=parseCode(raw);
-  if(!p)return {ok:false,msg:'Formato de código inválido.'};
-  if(hash6(p.plan+p.date+p.nonce)!==p.check)return {ok:false,msg:'Código inválido.'};
-  var until=new Date(+p.date.slice(0,4),+p.date.slice(4,6)-1,+p.date.slice(6,8));
-  if(until.getTime()<Date.now())return {ok:false,msg:'Este código expirou.'};
-  if(st.redeemed.indexOf(p.full)>=0)return {ok:false,msg:'Este código já foi utilizado.'};
-  return {ok:true,plan:p.plan,until:until.getTime(),full:p.full};
-}
-async function activateCode(raw){
-  if(!raw) return {ok:true, isJustSync: true};
-  
-  var v=validateLocal(raw);
-  if(!v.ok)return v;
-
-  if(!SUPABASE_URL || !SUPABASE_ANON){
-    st.redeemed.push(v.full);
-    st.sub.plan=v.plan; st.sub.until=v.until; save();
-    return {ok:true,plan:v.plan,until:v.until};
-  }
-
-  try{
-    var res=await fetch(SUPABASE_URL+'/rest/v1/rpc/redeem_code',{
-      method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'apikey':SUPABASE_ANON,
-        'Authorization':'Bearer '+SUPABASE_ANON
-      },
-      body:JSON.stringify({p_code:v.full})
-    });
-    if(!res.ok) return {ok:false,msg:'Erro de conexão ('+res.status+'). Tente novamente.'};
-    var json=await res.json();
-    if(!json||json.ok!==true) return {ok:false,msg:(json&&json.msg)||'Código inválido ou já utilizado.'};
-    st.redeemed.push(v.full);
-    st.sub.plan=v.plan;
-    st.sub.until=new Date(json.until).getTime();
-    save();
-    return {ok:true,plan:v.plan,until:st.sub.until};
-  }catch(err){
-    return {ok:false,msg:'Sem conexão. Verifique a internet e tente novamente.'};
-  }
+function markDeleted(coll, id){
+  if(!st._deleted) st._deleted = {};
+  if(!st._deleted[coll]) st._deleted[coll] = [];
+  if(st._deleted[coll].indexOf(id) < 0) st._deleted[coll].push(id);
 }
 
-function renderSubBanner(){
-  var el=$('subBanner');if(!el)return;
-  var s=subStatus();
-  if(s==='trial'){
-    var dLeft=trialDaysLeft();var cls=dLeft<=1?'warn':'trial';
-    var msg=dLeft>1?'🎁 Teste grátis: <b>'+dLeft+' dias</b> restantes':'⏰ <b>Último dia</b> do teste grátis';
-    el.innerHTML='<div class="banner '+cls+'"><span>'+msg+'</span> <button class="link" type="button" data-lock="1">Assinar</button></div>';
-    el.hidden=false;
-  }else if(s==='expired'){
-    el.innerHTML='<div class="banner exp">🔒 WhatsApp bloqueado. <button class="link" type="button" data-lock="1">Assinar para desbloquear</button></div>';
-    el.hidden=false;
-  }else{el.innerHTML='';el.hidden=true}
-}
+/* ---------- Trial + doação ---------- */
+function trialEndMs(){return st.sub.trialStart + TRIAL_DAYS*864e5}
+function trialExpired(){return Date.now() >= trialEndMs()}
 
+var coffeeTimer = null;
+function maybeShowCoffee(){
+  if(!trialExpired()) return;
+  var el = $('coffeeToast');
+  if(!el || !el.hidden) return;
+  var last = (st.coffee && st.coffee.lastPrompt) || 0;
+  if(Date.now() - last < COFFEE_PROMPT_DAYS * 864e5) return;
+  st.coffee = { lastPrompt: Date.now() };
+  save();
+  el.hidden = false;
+  clearTimeout(coffeeTimer);
+  coffeeTimer = setTimeout(function(){ el.hidden = true; }, 12000);
+}
+function hideCoffee(){
+  var el = $('coffeeToast');
+  if(el) el.hidden = true;
+  clearTimeout(coffeeTimer);
+}
+$('coffeeClose').onclick = hideCoffee;
+
+/* ---------- Conta ---------- */
 function renderAccountStatus() {
   var b = $('accountStatusBox');
   var authRow = $('authActionRow');
   var logoutRow = $('logoutActionRow');
-  
+  if(!b) return;
   if(currentUser) {
-    var ident = currentUser.email || currentUser.phone || 'Sincronizado';
+    var ident = currentUser.email || 'Sincronizado';
     b.innerHTML = '<div class="banner ok">✅ Dados na nuvem: <b>'+esc(ident)+'</b></div>';
     authRow.hidden = true;
     logoutRow.hidden = false;
@@ -554,70 +759,6 @@ function renderAccountStatus() {
     logoutRow.hidden = true;
   }
 }
-
-function renderSubPerfil(){
-  var b=$('subPerfilBox');if(!b)return;
-  var s=subStatus();
-  if(s==='trial')b.innerHTML='<div class="banner trial">🎁 Teste grátis — '+trialDaysLeft()+' dia(s) restante(s)</div>';
-  else if(s==='active')b.innerHTML='<div class="banner ok">✅ Plano '+esc(st.sub.plan||'Pro')+' ativo até '+new Date(st.sub.until).toLocaleDateString('pt-BR')+'</div>';
-  else b.innerHTML='<div class="banner exp">🔒 WhatsApp bloqueado — assine para desbloquear</div>';
-}
-
-function renderSubStatus(){
-  var s=subStatus(),b=$('subStatusBox');if(!b)return;
-  if(s==='trial')b.innerHTML='<div class="banner trial">🎁 Teste grátis — <b>'+trialDaysLeft()+' dia(s)</b> restante(s)</div>';
-  else if(s==='active')b.innerHTML='<div class="banner ok">✅ Ativa até '+new Date(st.sub.until).toLocaleDateString('pt-BR')+'</div>';
-  else b.innerHTML='<div class="banner exp">🔒 Trial encerrado — WhatsApp bloqueado</div>';
-}
-
-function renderPlans(){
-  var el=$('plansBox');if(!el)return;
-  el.innerHTML=SUB_PLANS.map(function(p){
-    var sel=selectedPlan&&selectedPlan.id===p.id;
-    return '<button type="button" class="plan'+(p.rec?' rec':'')+'" data-plan="'+p.id+'" aria-pressed="'+sel+'"><div class="pn">'+esc(p.label)+'</div><div class="pv">'+brl(p.price)+'<small>/'+esc(p.period)+'</small></div><div class="ps">'+esc(p.note||'')+'</div></button>';
-  }).join('');
-}
-function updateBuyLink(){
-  var p=selectedPlan||SUB_PLANS[0];
-  var msg='Olá! Quero assinar o plano '+p.label+' ('+brl(p.price)+'/'+p.period+') do app de salão.'+(st.profile.name?' Salão: '+st.profile.name:'');
-  $('subBuy').href='https://wa.me/'+VENDEDOR_WA+'?text='+encodeURIComponent(msg);
-  $('subBuy').textContent='Quero o plano '+p.label;
-}
-$('plansBox').onclick=function(e){
-  var b=e.target.closest('[data-plan]');if(!b)return;
-  selectedPlan=SUB_PLANS.filter(function(p){return p.id===b.dataset.plan})[0];
-  renderPlans();updateBuyLink();
-};
-function openSubDialog(){
-  renderSubStatus();renderPlans();updateBuyLink();
-  $('subErr').textContent='';$('subCode').value='';$('dlgSub').showModal();
-}
-$('subCancel').onclick=function(){$('dlgSub').close()};
-
-$('subActivate').onclick=async function(){
-  var raw=$('subCode').value;
-  if(!currentUser) {
-    alert('Você precisa sincronizar uma conta primeiro antes de ativar um código.');
-    $('dlgSub').close();
-    $('btnOpenAuth').click();
-    return;
-  }
-  $('subErr').textContent='';
-  $('subActivate').disabled=true;
-  $('subActivate').textContent='Verificando…';
-  var r=await activateCode(raw);
-  $('subActivate').disabled=false;
-  $('subActivate').textContent='Ativar';
-  if(!r.ok){$('subErr').textContent=r.msg;return}
-  $('dlgSub').close();
-  renderSubBanner();renderSubPerfil();renderAgenda();renderClients();renderTeam();renderHome();renderAccountStatus();
-  alert('✅ Assinatura ativada até '+new Date(r.until).toLocaleDateString('pt-BR'));
-};
-$('subOpen').onclick=openSubDialog;
-document.addEventListener('click',function(e){
-  var t=e.target.closest('[data-lock]');
-  if(t){e.preventDefault();openSubDialog()}
-});
 
 /* ---------- WhatsApp ---------- */
 function waNum(p){
@@ -633,7 +774,7 @@ function reminderMsg(a){return 'Olá, '+a.name+'! 💫 Lembrando do seu horário
 function chargeMsg(a){
   var s='Olá, '+a.name+'! Segue o resumo do seu atendimento:\n\n';
   s+='• Serviço: '+a.svc+'\n• Data: '+fmtDateBR(a.date)+' às '+a.time+'\n';
-  if(a.price>0)s+='• Valor: '+brl(a.price)+'\n• Status: '+(a.paid?'pago ✅':'a receber')+'\n';
+  if(apptPrice(a)>0)s+='• Valor: '+brl(apptPrice(a))+'\n• Status: '+(a.paid?'pago ✅':'a receber')+'\n';
   if(st.profile.pixKey){s+='\nChave Pix: '+st.profile.pixKey+(st.profile.pixName?' ('+st.profile.pixName+')':'')+'\n'}
   if(st.profile.payNote)s+='\n'+st.profile.payNote+'\n';
   s+='\nQualquer dúvida estou por aqui! 😊';
@@ -642,30 +783,31 @@ function chargeMsg(a){
 function thanksMsg(a){return 'Pagamento confirmado ✅ Obrigada pela preferência, '+a.name+'! Até '+fmtDateBR(a.date)+'.'}
 function waLinkHTML(href,label){
   if(!href)return '';
-  if(!waEnabled())return '<button type="button" data-lock="1" style="color:var(--muted);background:none;border:0;font-size:.9rem;font-weight:600;padding:6px 0;cursor:pointer">🔒 '+label+'</button>';
   return '<a href="'+href+'" target="_blank" rel="noopener">'+label+'</a>';
 }
 
 /* ---------- Navegação ---------- */
 function show(t){
   tab=t;
-  ['home','agenda','equipe','precos','clientes','perfil'].forEach(function(n){$('v-'+n).hidden=n!==t});
+  ['home','agenda','ganhos','equipe','precos','clientes','perfil'].forEach(function(n){$('v-'+n).hidden=n!==t});
   document.querySelectorAll('.tabs button').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.tab===t))});
   $('newBtn').hidden=t!=='agenda';
   window.scrollTo(0,0);
   if(t==='home')renderHome();
+  if(t==='ganhos')renderDashboard();
   if(t==='clientes')renderClients();
-  if(t==='perfil'){renderSubPerfil();renderAccountStatus();}
+  if(t==='perfil'){renderAccountStatus();}
+  maybeShowCoffee();
 }
 document.querySelector('.tabs').onclick=function(e){var b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 
 /* ---------- Home ---------- */
 function renderHome(){
   var t=todayList(), total=0, paid=0;
-  t.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
+  t.forEach(function(a){var v=apptPrice(a);total+=v;if(a.paid)paid+=v});
   $('homeCount').textContent=t.length;
   $('homePend').textContent=brl(total-paid);
-  updateBadge();renderSubBanner();
+  updateBadge();
 }
 $('homeGrid').onclick=function(e){
   var b=e.target.closest('[data-go]');if(!b)return;
@@ -674,6 +816,327 @@ $('homeGrid').onclick=function(e){
   show(g);
 };
 $('homeToday').onclick=function(){$('todayBtn').click()};
+
+/* ---------- Dashboard / Ganhos ---------- */
+function dashRange(){
+  var now=new Date(), today=iso(now);
+  if(dashMode==='today'){
+    return { start:today, end:today, label:'Hoje ('+fmtDateBR(today)+')' };
+  }
+  if(dashMode==='7d'){
+    var s=new Date(now.getFullYear(), now.getMonth(), now.getDate()-6);
+    return { start:iso(s), end:today, label:'Últimos 7 dias' };
+  }
+  if(dashMode==='month'){
+    var ym=dashMonth||today.slice(0,7);
+    var p=ym.split('-'), y=+p[0], m=+p[1];
+    var last=new Date(y, m, 0).getDate();
+    var lbl=new Date(y, m-1, 1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+    return { start:ym+'-01', end:ym+'-'+pad(last), label:lbl.charAt(0).toUpperCase()+lbl.slice(1) };
+  }
+  if(dashMode==='year'){
+    var yr=+dashYear||now.getFullYear();
+    return { start:yr+'-01-01', end:yr+'-12-31', label:'Ano '+yr };
+  }
+  return { start:'0000-01-01', end:'9999-12-31', label:'Todo o período' };
+}
+
+function buildDashBuckets(list, range){
+  var buckets=[], map={};
+  function addBucket(key,label,fullLabel){
+    var b={ key:key, label:label, fullLabel:fullLabel, paid:0, pend:0, total:0, count:0 };
+    buckets.push(b); map[key]=b; return b;
+  }
+  function put(key, a){
+    var b=map[key]; if(!b) return;
+    var v=apptPrice(a);
+    if(a.paid) b.paid+=v; else b.pend+=v;
+    b.total+=v; b.count++;
+  }
+
+  if(dashMode==='today'){
+    var hrs=[8,10,12,14,16,18,20];
+    hrs.forEach(function(h){ addBucket('h'+h, pad(h)+'h', 'Faixa '+pad(h)+'h–'+pad(h+2)+'h'); });
+    list.forEach(function(a){
+      var h=+String(a.time||'00:00').split(':')[0];
+      h=Math.max(8, Math.min(20, h));
+      var idx=Math.floor((h-8)/2)*2+8;
+      put('h'+idx, a);
+    });
+  } else if(dashMode==='7d'){
+    var p=range.start.split('-');
+    var base=new Date(+p[0],+p[1]-1,+p[2]);
+    for(var i=0;i<7;i++){
+      var d=new Date(base.getFullYear(), base.getMonth(), base.getDate()+i);
+      var k=iso(d);
+      addBucket(k, pad(d.getDate())+'/'+pad(d.getMonth()+1), d.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'numeric'}));
+    }
+    list.forEach(function(a){ if(map[a.date]) put(a.date, a); });
+  } else if(dashMode==='month'){
+    var ym=dashMonth||iso(new Date()).slice(0,7);
+    var p2=ym.split('-'), y=+p2[0], mo=+p2[1];
+    var days=new Date(y, mo, 0).getDate();
+    for(var d2=1; d2<=days; d2++){
+      var k2=ym+'-'+pad(d2);
+      var lbl2=(d2===1 || d2===days || d2%5===0) ? String(d2) : '';
+      addBucket(k2, lbl2, pad(d2)+'/'+pad(mo)+'/'+y);
+    }
+    list.forEach(function(a){ if(map[a.date]) put(a.date, a); });
+  } else if(dashMode==='year'){
+    var yr=+dashYear||new Date().getFullYear();
+    var mLbl=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    var mFull=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    for(var mi=1; mi<=12; mi++){
+      addBucket(yr+'-'+pad(mi), mLbl[mi-1], mFull[mi-1]+' de '+yr);
+    }
+    list.forEach(function(a){
+      var k3=String(a.date||'').slice(0,7);
+      if(map[k3]) put(k3, a);
+    });
+  } else {
+    var set={};
+    list.forEach(function(a){ if(a.date) set[a.date.slice(0,7)]=1; });
+    var keys=Object.keys(set).sort();
+    if(!keys.length) keys=[iso(new Date()).slice(0,7)];
+    keys.forEach(function(k4){
+      var p4=k4.split('-'), y4=+p4[0], m4=+p4[1];
+      var dt=new Date(y4, m4-1, 1);
+      var full=dt.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+      addBucket(k4, pad(m4)+'/'+String(y4).slice(2), full.charAt(0).toUpperCase()+full.slice(1));
+    });
+    list.forEach(function(a){
+      var k5=String(a.date||'').slice(0,7);
+      if(map[k5]) put(k5, a);
+    });
+  }
+
+  return buckets;
+}
+
+function renderDashboard(){
+  document.querySelectorAll('#dashModeSeg [data-dmode]').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.dmode===dashMode));
+  });
+  var mInput=$('dashMonth'), yInput=$('dashYear');
+  if(dashMode==='month'){
+    mInput.hidden=false; yInput.hidden=true;
+    if(mInput.value!==dashMonth) mInput.value=dashMonth;
+  } else if(dashMode==='year'){
+    mInput.hidden=true; yInput.hidden=false;
+    if(+yInput.value!==dashYear) yInput.value=dashYear;
+  } else {
+    mInput.hidden=true; yInput.hidden=true;
+  }
+
+  var range=dashRange();
+  var list=st.appts.filter(function(a){ return a.date>=range.start && a.date<=range.end; });
+  var paidTotal=0, pendTotal=0, total=0, withPrice=0, countPaid=0, countPend=0;
+  list.forEach(function(a){
+    var v=apptPrice(a); total+=v;
+    if(a.paid){ paidTotal+=v; countPaid++; }
+    else { pendTotal+=v; if(v>0) countPend++; }
+    if(v>0) withPrice++;
+  });
+  var ticket=withPrice?total/withPrice:0;
+  var pctPaid=total>0?(paidTotal/total*100):0;
+  var pctPend=total>0?(pendTotal/total*100):0;
+
+  var h='';
+
+  h+='<div class="dash-kpis">';
+  h+='<div class="stat pri"><div class="v">'+brl(paidTotal)+'</div><div class="l">Recebido · '+countPaid+' pago(s)</div></div>';
+  h+='<div class="stat"><div class="v">'+brl(pendTotal)+'</div><div class="l">A receber · '+countPend+' em aberto</div></div>';
+  h+='<div class="stat"><div class="v">'+brl(total)+'</div><div class="l">Faturamento total · '+list.length+' atend.</div></div>';
+  h+='<div class="stat"><div class="v">'+brl(ticket)+'</div><div class="l">Ticket médio ('+withPrice+' c/ valor)</div></div>';
+  h+='</div>';
+
+  if(total>0){
+    h+='<div class="card" style="padding:12px 14px;margin:8px 0 14px">';
+    h+='<div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)"><span>'+esc(range.label)+'</span><span>'+Math.round(pctPaid)+'% recebido</span></div>';
+    h+='<div class="dash-bar-track"><div class="p-paid" style="width:'+pctPaid+'%"></div><div class="p-pend" style="width:'+pctPend+'%"></div></div>';
+    h+='</div>';
+  }
+
+  var buckets=buildDashBuckets(list, range);
+  var maxTotal=1;
+  buckets.forEach(function(b){ if(b.total>maxTotal) maxTotal=b.total; });
+
+  if(!dashSelectedKey || !buckets.some(function(b){return b.key===dashSelectedKey})){
+    var best=null;
+    buckets.forEach(function(b){ if(b.total>0 && (!best || b.total>best.total)) best=b; });
+    if(!best){
+      for(var bi=buckets.length-1; bi>=0; bi--){ if(buckets[bi].total>0){ best=buckets[bi]; break; } }
+    }
+    dashSelectedKey = best ? best.key : (buckets[0] ? buckets[0].key : null);
+  }
+
+  var selBucket=null;
+  h+='<div class="card chart-card">';
+  h+='<div class="chart-head"><div class="chart-title">Evolução — '+esc(range.label)+'</div></div>';
+  h+='<div class="chart-bars">';
+  buckets.forEach(function(b){
+    var hPct = b.total>0 ? Math.max(4, (b.total/maxTotal)*100) : 0;
+    var paidPart = b.total>0 ? (b.paid/b.total*100) : 0;
+    var pendPart = b.total>0 ? (b.pend/b.total*100) : 0;
+    var isSel = b.key===dashSelectedKey;
+    if(isSel) selBucket=b;
+    h+='<div class="bar-col'+(isSel?' sel':'')+'" data-bkey="'+esc(b.key)+'" title="'+esc(b.fullLabel+': '+brl(b.total))+'">';
+    h+='<div class="bar-area"><div class="bar-stack" style="height:'+hPct.toFixed(1)+'%">';
+    if(b.total>0){
+      if(b.paid>0) h+='<div class="b-paid" style="height:'+paidPart.toFixed(1)+'%"></div>';
+      if(b.pend>0) h+='<div class="b-pend" style="height:'+pendPart.toFixed(1)+'%"></div>';
+    }
+    h+='</div></div>';
+    h+='<div class="bar-lbl">'+esc(b.label)+'</div>';
+    h+='</div>';
+  });
+  h+='</div>';
+  h+='<div class="chart-info" id="dashBarInfo">'+(selBucket
+    ? esc(selBucket.fullLabel)+': <b>'+brl(selBucket.paid)+'</b> recebido'+(selBucket.pend>0?' · '+brl(selBucket.pend)+' a receber':'')+' · '+selBucket.count+' atend.'
+    : 'Sem dados no período.')+'</div>';
+  h+='<div class="chart-legend"><span><i class="leg-dot" style="background:var(--accent)"></i>Recebido</span><span><i class="leg-dot" style="background:var(--pay-pend-ink)"></i>A receber</span></div>';
+  h+='</div>';
+
+  var svcMap={};
+  list.forEach(function(a){
+    var v=apptPrice(a); if(v<=0) return;
+    var name=a.svc||'Sem serviço';
+    if(!svcMap[name]) svcMap[name]={ name:name, count:0, paid:0, pend:0, total:0 };
+    svcMap[name].count++;
+    if(a.paid) svcMap[name].paid+=v; else svcMap[name].pend+=v;
+    svcMap[name].total+=v;
+  });
+  var svcList=Object.keys(svcMap).map(function(k){return svcMap[k]}).sort(function(a,b){return b.total-a.total});
+  var maxSvc=svcList.length?svcList[0].total:1;
+
+  h+='<div class="card">';
+  h+='<div class="chart-title" style="margin-bottom:2px">Por serviço</div>';
+  if(!svcList.length){
+    h+='<div class="dash-sub" style="margin-top:8px">Nenhum serviço com valor neste período.</div>';
+  } else {
+    svcList.forEach(function(s){
+      var wPaid=(s.paid/maxSvc*100), wPend=(s.pend/maxSvc*100);
+      h+='<div class="dash-row">';
+      h+='<div class="dash-row-top"><span>'+esc(s.name)+'</span><span>'+brl(s.total)+'</span></div>';
+      h+='<div class="dash-row-sub"><span>'+s.count+' atend. · '+brl(s.paid)+' recebido</span><span>'+(s.pend>0?brl(s.pend)+' a receber':'tudo pago')+'</span></div>';
+      h+='<div class="progress-track"><div class="pt-paid" style="width:'+wPaid.toFixed(1)+'%"></div><div class="pt-pend" style="width:'+wPend.toFixed(1)+'%"></div></div>';
+      h+='</div>';
+    });
+  }
+  h+='</div>';
+
+  var proMap={};
+  list.forEach(function(a){
+    var v=apptPrice(a); if(v<=0) return;
+    var key=a.pro||('pn:'+(a.pn||'Sem profissional'));
+    var pro=a.pro?proById(a.pro):null;
+    var name=pro?pro.name:(a.pn||'Sem profissional');
+    if(!proMap[key]) proMap[key]={ key:key, name:name, color:pro?color(pro.id):'var(--accent)', count:0, paid:0, pend:0, total:0 };
+    proMap[key].count++;
+    if(a.paid) proMap[key].paid+=v; else proMap[key].pend+=v;
+    proMap[key].total+=v;
+  });
+  var proList=Object.keys(proMap).map(function(k){return proMap[k]}).sort(function(a,b){return b.total-a.total});
+  var maxPro=proList.length?proList[0].total:1;
+
+  h+='<div class="card">';
+  h+='<div class="chart-title" style="margin-bottom:2px">Por profissional</div>';
+  if(!proList.length){
+    h+='<div class="dash-sub" style="margin-top:8px">Nenhum atendimento com valor neste período.</div>';
+  } else {
+    proList.forEach(function(p){
+      var wPaid=(p.paid/maxPro*100), wPend=(p.pend/maxPro*100);
+      h+='<div class="dash-row">';
+      h+='<div class="dash-row-top"><span style="display:inline-flex;align-items:center;gap:6px"><span class="dot" style="background:'+p.color+'"></span>'+esc(p.name)+'</span><span>'+brl(p.total)+'</span></div>';
+      h+='<div class="dash-row-sub"><span>'+p.count+' atend. · '+brl(p.paid)+' recebido</span><span>'+(p.pend>0?brl(p.pend)+' a receber':'tudo pago')+'</span></div>';
+      h+='<div class="progress-track"><div class="pt-paid" style="width:'+wPaid.toFixed(1)+'%"></div><div class="pt-pend" style="width:'+wPend.toFixed(1)+'%"></div></div>';
+      h+='</div>';
+    });
+  }
+  h+='</div>';
+
+  var pendList=list.filter(function(a){ return apptPrice(a)>0 && !a.paid; })
+    .sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
+
+  h+='<div class="card">';
+  h+='<div class="chart-title" style="margin-bottom:2px">A receber no período</div>';
+  if(!pendList.length){
+    h+='<div class="dash-sub" style="margin-top:8px">Tudo em dia! Nenhum pagamento em aberto neste período.</div>';
+  } else {
+    var pendSum=0; pendList.forEach(function(a){pendSum+=apptPrice(a)});
+    h+='<div class="dash-sub" style="margin-top:4px">'+pendList.length+' pendência(s) · total '+brl(pendSum)+'</div>';
+    pendList.forEach(function(a){
+      var wa=waHref(a.phone, chargeMsg(a));
+      h+='<div class="svc">';
+      h+='<div class="nm">'+fmtDateBR(a.date)+' '+a.time+' · '+esc(a.svc)+'</div>';
+      h+='<div class="pr">'+brl(apptPrice(a))+'</div>';
+      h+='<div class="meta">'+esc(a.name)+(a.pn?' · '+esc(a.pn):'')+'</div>';
+      h+='<div class="acts"><button data-dashpay="'+a.id+'">Receber</button>'+waLinkHTML(wa,'Cobrar')+'</div>';
+      h+='</div>';
+    });
+  }
+  h+='</div>';
+
+  $('dashBody').innerHTML=h;
+}
+
+$('dashModeSeg').onclick=function(e){
+  var b=e.target.closest('[data-dmode]'); if(!b) return;
+  dashMode=b.dataset.dmode;
+  dashSelectedKey=null;
+  renderDashboard();
+};
+$('dashMonth').onchange=function(){
+  if(this.value){ dashMonth=this.value; dashSelectedKey=null; renderDashboard(); }
+};
+$('dashYear').onchange=function(){
+  var y=+this.value;
+  if(y>=2020 && y<=2100){ dashYear=y; dashSelectedKey=null; renderDashboard(); }
+};
+$('dashBody').onclick=function(e){
+  var bar=e.target.closest('[data-bkey]');
+  if(bar){
+    dashSelectedKey=bar.dataset.bkey;
+    renderDashboard();
+    return;
+  }
+  var payBtn=e.target.closest('[data-dashpay]');
+  if(payBtn){
+    st.appts.forEach(function(a){
+      if(a.id===payBtn.dataset.dashpay){
+        a.paid=true;
+        a.paidAt=new Date().toISOString();
+      }
+    });
+    save(); renderDashboard(); renderHome(); renderAgenda();
+  }
+};
+$('dashCopy').onclick=function(){
+  var range=dashRange();
+  var list=st.appts.filter(function(a){ return a.date>=range.start && a.date<=range.end; });
+  var paid=0, pend=0, total=0, withPrice=0;
+  list.forEach(function(a){ var v=apptPrice(a); total+=v; if(a.paid)paid+=v; else pend+=v; if(v>0)withPrice++; });
+  var ticket=withPrice?total/withPrice:0;
+  var txt='📊 Resumo financeiro — '+salonName()+'\n';
+  txt+='Período: '+range.label+'\n';
+  txt+='Recebido: '+brl(paid)+'\n';
+  txt+='A receber: '+brl(pend)+'\n';
+  txt+='Faturamento total: '+brl(total)+'\n';
+  txt+='Atendimentos: '+list.length+'\n';
+  txt+='Ticket médio: '+brl(ticket);
+  var btn=this;
+  function done(){
+    btn.textContent='Copiado!';
+    setTimeout(function(){ btn.textContent='Copiar'; }, 1800);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(function(){
+      window.prompt('Copie o resumo:', txt);
+    });
+  } else {
+    window.prompt('Copie o resumo:', txt);
+  }
+};
 
 /* ---------- Agenda ---------- */
 function renderAgenda(){
@@ -688,7 +1151,7 @@ function renderAgenda(){
   if(day!==iso(new Date()))h+='<button class="link" data-f="__today">Hoje</button>';
   $('chips').innerHTML=h;
   var list=st.appts.filter(function(a){return a.date===day&&(filter==='all'||a.pro===filter)}).sort(function(a,b){return toMin(a.time)-toMin(b.time)});
-  var total=0,paid=0;list.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
+  var total=0,paid=0;list.forEach(function(a){var v=apptPrice(a);total+=v;if(a.paid)paid+=v});
   if(!list.length){
     $('sum').textContent='';
     $('list').innerHTML='<div class="empty">Nenhum horário neste dia.<br>Toque em “Novo horário” para agendar.</div>';
@@ -701,13 +1164,13 @@ function renderAgenda(){
     var end=toHM(toMin(a.time)+a.dur), ph=a.phone||'';
     var waR=waHref(ph,reminderMsg(a)), waC=waHref(ph,chargeMsg(a)), waT=waHref(ph,thanksMsg(a));
     var badge='';
-    if(a.price>0)badge=a.paid?'<span class="pay ok">Pago</span>':'<span class="pay pend">A receber</span>';
-    var meta=[a.svc,a.pn,a.price>0?brl(a.price):''].filter(Boolean).map(esc).join(' · ');
+    if(apptPrice(a)>0)badge=a.paid?'<span class="pay ok">Pago</span>':'<span class="pay pend">A receber</span>';
+    var meta=[a.svc,a.pn,apptPrice(a)>0?brl(apptPrice(a)):''].filter(Boolean).map(esc).join(' · ');
     var acts='<button data-done="'+a.id+'">'+(a.done?'Reabrir':'Concluir')+'</button>';
-    if(a.price>0)acts+='<button data-pay="'+a.id+'">'+(a.paid?'Pago ✓':'Receber')+'</button>';
+    if(apptPrice(a)>0)acts+='<button data-pay="'+a.id+'">'+(a.paid?'Pago ✓':'Receber')+'</button>';
     acts+=waLinkHTML(waR,'Lembrete');
-    if(a.price>0&&!a.paid)acts+=waLinkHTML(waC,'Cobrar');
-    if(a.price>0&&a.paid)acts+=waLinkHTML(waT,'Agradecer');
+    if(apptPrice(a)>0&&!a.paid)acts+=waLinkHTML(waC,'Cobrar');
+    if(apptPrice(a)>0&&a.paid)acts+=waLinkHTML(waT,'Agradecer');
     acts+='<button class="del" data-del="'+a.id+'">Excluir</button>';
     return '<article class="item'+(a.done?' done':'')+'" style="border-left-color:'+color(a.pro)+'"><div class="tm">'+a.time+'<small>até '+end+'</small></div><div><div class="nm">'+esc(a.name)+badge+'</div><div class="meta">'+meta+'</div><div class="acts">'+acts+'</div></div></article>';
   }).join('');
@@ -718,9 +1181,13 @@ $('list').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.done){st.appts.forEach(function(a){if(a.id===b.dataset.done)a.done=!a.done})}
   else if(b.dataset.pay){st.appts.forEach(function(a){if(a.id===b.dataset.pay){a.paid=!a.paid;a.paidAt=a.paid?new Date().toISOString():null}})}
-  else if(b.dataset.del){if(!confirmBtn(b))return;st.appts=st.appts.filter(function(a){return a.id!==b.dataset.del})}
+  else if(b.dataset.del){
+    if(!confirmBtn(b))return;
+    markDeleted('appts', b.dataset.del);
+    st.appts=st.appts.filter(function(a){return a.id!==b.dataset.del});
+  }
   else return;
-  save();renderAgenda();
+  save();renderAgenda();renderHome();
 };
 
 /* ---------- Equipe ---------- */
@@ -741,7 +1208,13 @@ $('tCancel').onclick=resetTeam;
 $('teamList').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit){var p=proById(b.dataset.edit);editP=p.id;$('tName').value=p.name;$('tRole').value=p.role||'';$('tPhone').value=fmtPhone(p.phone||'');$('tCancel').hidden=false;$('tSave').textContent='Atualizar profissional';$('tName').focus();window.scrollTo(0,0)}
-  else if(b.dataset.rm){if(!confirmBtn(b))return;st.pros=st.pros.filter(function(x){return x.id!==b.dataset.rm});if(filter===b.dataset.rm)filter='all';save();renderTeam();renderAgenda()}
+  else if(b.dataset.rm){
+    if(!confirmBtn(b))return;
+    markDeleted('pros', b.dataset.rm);
+    st.pros=st.pros.filter(function(x){return x.id!==b.dataset.rm});
+    if(filter===b.dataset.rm)filter='all';
+    save();renderTeam();renderAgenda();
+  }
 };
 
 /* ---------- Preços ---------- */
@@ -768,7 +1241,12 @@ $('sCancel').onclick=resetSvc;
 $('svcList').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit){var s=st.svcs.filter(function(x){return x.id===b.dataset.edit})[0];editS=s.id;$('sName').value=s.name;$('sCat').value=s.cat;$('sDur').value=s.dur||'';$('sPrice').value=s.price||'';$('sCancel').hidden=false;$('sSave').textContent='Atualizar serviço';$('sName').focus();window.scrollTo(0,0)}
-  else if(b.dataset.rm){if(!confirmBtn(b))return;st.svcs=st.svcs.filter(function(x){return x.id!==b.dataset.rm});save();renderSvcs()}
+  else if(b.dataset.rm){
+    if(!confirmBtn(b))return;
+    markDeleted('svcs', b.dataset.rm);
+    st.svcs=st.svcs.filter(function(x){return x.id!==b.dataset.rm});
+    save();renderSvcs();
+  }
 };
 
 /* ---------- Clientes ---------- */
@@ -800,7 +1278,7 @@ function renderClients(){
   if(!list.length){$('cliList').innerHTML='<div class="empty">'+(q?'Nenhum contato encontrado.':'Nenhum cliente cadastrado ainda. Eles aparecem aqui ao agendar.')+'</div>';return}
   $('cliList').innerHTML=list.map(function(c){
     var stats=clientAppts(c), total=0, paid=0;
-    stats.forEach(function(a){var v=a.price||0;total+=v;if(a.paid)paid+=v});
+    stats.forEach(function(a){var v=apptPrice(a);total+=v;if(a.paid)paid+=v});
     var meta=[];
     if(c.phone)meta.push(esc(fmtPhone(c.phone)||c.phone));
     if(stats.length)meta.push(stats.length+' atendimento'+(stats.length>1?'s':''));
@@ -828,7 +1306,12 @@ $('cSave').onclick=function(){
 $('cliList').onclick=function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.editc){openClient(st.clients.filter(function(x){return x.id===b.dataset.editc})[0])}
-  else if(b.dataset.rmc){if(!confirmBtn(b))return;st.clients=st.clients.filter(function(x){return x.id!==b.dataset.rmc});save();renderClients()}
+  else if(b.dataset.rmc){
+    if(!confirmBtn(b))return;
+    markDeleted('clients', b.dataset.rmc);
+    st.clients=st.clients.filter(function(x){return x.id!==b.dataset.rmc});
+    save();renderClients();
+  }
 };
 
 /* ---------- Novo horário ---------- */
@@ -837,15 +1320,12 @@ function fillSel(){
   CATS.forEach(function(c){var it=st.svcs.filter(function(s){return s.cat===c});if(it.length)h+='<optgroup label="'+c+'">'+it.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+'</option>'}).join('')+'</optgroup>'});
   $('fSvc').innerHTML=h;
   $('fPro').innerHTML='<option value="">'+(st.pros.length?'Selecione':'Cadastre a equipe na aba Equipe')+'</option>'+st.pros.map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>'}).join('');
-  
-  // Popula o autocompletar de clientes
   var cl = '';
   var uniqueNames = [...new Set(st.clients.map(function(c){return c.name;}))];
   uniqueNames.forEach(function(n){ cl += '<option value="'+esc(n)+'"></option>'; });
   $('clientOptions').innerHTML = cl;
 }
 
-// Preenche o telefone automaticamente se o nome digitado for de um cliente já cadastrado
 $('fName').addEventListener('input', function(){
   var name = this.value.trim().toLowerCase();
   var found = st.clients.find(function(c){ return c.name.toLowerCase() === name; });
@@ -903,7 +1383,7 @@ function fillToday(){
   if(!l.length){$('tdSum').textContent='';$('tdBody').innerHTML='<div class="empty">Nenhum serviço agendado para hoje.</div>';return}
   var total=0,paid=0,by=Object.create(null),order=[],pend=0;
   l.forEach(function(a){
-    var v=a.price||0;total+=v;
+    var v=apptPrice(a);total+=v;
     if(a.paid)paid+=v;else if(!a.done)pend++;
     if(!by[a.svc]){by[a.svc]={n:0,t:0};order.push(a.svc)}
     by[a.svc].n++;by[a.svc].t+=v;
@@ -915,18 +1395,18 @@ function fillToday(){
     return '<div class="svc"><div class="nm">'+esc(n)+'</div><div class="pr">×'+by[n].n+'</div>'+(by[n].t>0?'<div class="meta">'+brl(by[n].t)+'</div>':'')+'</div>';
   }).join('');
   h+='<div class="grp">Horários</div>'+l.map(function(a){
-    var badge=a.price>0?(a.paid?'<span class="pay ok">Pago</span>':'<span class="pay pend">A receber</span>'):'';
-    var wa=waHref(a.phone,a.price>0&&!a.paid?chargeMsg(a):reminderMsg(a));
-    var acts='';if(a.price>0)acts+='<button data-pay="'+a.id+'">'+(a.paid?'Pago ✓':'Receber')+'</button>';
+    var badge=apptPrice(a)>0?(a.paid?'<span class="pay ok">Pago</span>':'<span class="pay pend">A receber</span>'):'';
+    var wa=waHref(a.phone,apptPrice(a)>0&&!a.paid?chargeMsg(a):reminderMsg(a));
+    var acts='';if(apptPrice(a)>0)acts+='<button data-pay="'+a.id+'">'+(a.paid?'Pago ✓':'Receber')+'</button>';
     acts+=waLinkHTML(wa,'WhatsApp');
-    return '<div class="svc'+(a.done?' dn':'')+'"><div class="nm">'+a.time+' · '+esc(a.svc)+badge+(a.done?' ✓':'')+'</div><div class="pr">'+(a.price>0?brl(a.price):'')+'</div><div class="meta">'+esc(a.name)+' · '+esc(a.pn)+' · até '+toHM(toMin(a.time)+a.dur)+'</div><div class="acts">'+acts+'</div></div>';
+    return '<div class="svc'+(a.done?' dn':'')+'"><div class="nm">'+a.time+' · '+esc(a.svc)+badge+(a.done?' ✓':'')+'</div><div class="pr">'+(apptPrice(a)>0?brl(apptPrice(a)):'')+'</div><div class="meta">'+esc(a.name)+' · '+esc(a.pn)+' · até '+toHM(toMin(a.time)+a.dur)+'</div><div class="acts">'+acts+'</div></div>';
   }).join('');
   $('tdBody').innerHTML=h;
 }
 $('todayBtn').onclick=function(){fillToday();$('dlgToday').showModal()};
 $('tdBody').onclick=function(e){
   var b=e.target.closest('button[data-pay]');if(!b)return;
-  st.appts.forEach(function(a){if(a.id===b.dataset.pay)a.paid=!a.paid});
+  st.appts.forEach(function(a){if(a.id===b.dataset.pay){a.paid=!a.paid;a.paidAt=a.paid?new Date().toISOString():null}});
   save();fillToday();renderAgenda();renderHome();
 };
 $('tdClose').onclick=function(){$('dlgToday').close()};
@@ -951,14 +1431,20 @@ function applyTheme(){
   document.querySelectorAll('#accSeg [data-acc]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.acc===st.theme.accent))});
 }
 function renderProfile(){
-  var n=st.profile.name,lg=st.profile.logo;
-  $('brandName').textContent=n||'Agenda do salão';
-  var hn=$('homeSalonName');if(hn)hn.textContent=n||'seu salão';
-  document.title=n||'Agenda do Salão';
-  var logoHtml=lg?'<img alt="" src="'+lg+'">':(n?esc(n.charAt(0).toUpperCase()):'');
-  $('logo').innerHTML=logoHtml;$('logoHome').innerHTML=logoHtml;
-  $('logoBig').innerHTML=lg?'<img alt="" src="'+lg+'">':(n?esc(n.charAt(0).toUpperCase()):'✂');
-  $('pLogoRm').hidden=!lg;
+  var n = st.profile.name, lg = st.profile.logo;
+  $('brandName').textContent = n || 'Agenda do salão';
+  var hn = $('homeSalonName'); if(hn) hn.textContent = n || 'seu salão';
+  document.title = n || 'Agenda do Salão';
+
+  // No topo da Agenda e no Perfil: usa a logo enviada ou a inicial do salão
+  var smallLogo = lg ? '<img alt="" src="'+lg+'">' : (n ? esc(n.charAt(0).toUpperCase()) : '');
+  $('logo').innerHTML = smallLogo;
+  $('logoBig').innerHTML = lg ? '<img alt="" src="'+lg+'">' : (n ? esc(n.charAt(0).toUpperCase()) : '✂');
+  $('pLogoRm').hidden = !lg;
+
+  // No Início: usa a logo personalizada se existir; senão, a imagem padrão logo.png
+  var homeLogo = lg ? '<img alt="" src="'+lg+'">' : '<img alt="Agenda do Salão" src="logo.png">';
+  $('logoHome').innerHTML = homeLogo;
 }
 $('pSave').onclick=function(){st.profile.name=$('pName').value.trim();st.profile.whatsapp=$('pWa').value.trim();save();renderProfile();$('pErr').textContent=''};
 $('pPaySave').onclick=function(){st.profile.pixKey=$('pPix').value.trim();st.profile.pixName=$('pPixName').value.trim();st.profile.payNote=$('pPayNote').value.trim();save();$('pErr').textContent=''};
@@ -984,53 +1470,30 @@ $('quickTheme').onclick=function(){st.theme.mode=effMode()==='dark'?'light':'dar
 if(mq&&mq.addEventListener)mq.addEventListener('change',function(){if(st.theme.mode==='auto')applyTheme()});
 
 /* =========================================================
-   SYNC COM SUPABASE (auth + dados)
+   SYNC COM FIREBASE
    ========================================================= */
-var sb = null;
 var currentUser = null;
 var syncTimer = null;
 var syncRunning = false;
 var syncPending = false;
-
-function initSupabase(){
-  if(!window.supabase){ console.warn('SDK supabase-js não carregado'); return false; }
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
-  return true;
-}
-
-async function pullFromCloud(){
-  if(!sb || !currentUser) return null;
-  var { data, error } = await sb.from('salon_data').select('data').maybeSingle();
-  if(error){ console.error('pull', error); return null; }
-  return data && data.data ? data.data : null;
-}
-
-async function pushToCloud(){
-  if(!sb || !currentUser) return;
-  if(syncRunning){ syncPending = true; return; }
-  syncRunning = true;
-  try{
-    var payload = {
-      user_id: currentUser.id,
-      data: {
-        appts: st.appts, pros: st.pros, svcs: st.svcs, clients: st.clients,
-        profile: st.profile, theme: st.theme, sub: st.sub, redeemed: st.redeemed
-      }
-    };
-    var { error } = await sb.from('salon_data').upsert(payload, { onConflict: 'user_id' });
-    if(error) console.error('push', error);
-  } finally{
-    syncRunning = false;
-    if(syncPending){ syncPending = false; pushToCloud(); }
-  }
-}
+var loggingIn = false;
 
 function scheduleSync(){
-  if(!sb || !currentUser) return;
+  if(typeof FB === 'undefined' || !FB.user) return;
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(pushToCloud, 1200);
+  syncTimer = setTimeout(async function(){
+    if(syncRunning){ syncPending = true; return; }
+    syncRunning = true;
+    try{
+      await FB.data.pushAll(st);
+      try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){}
+    }catch(e){
+      console.error('sync', e);
+    }finally{
+      syncRunning = false;
+      if(syncPending){ syncPending = false; scheduleSync(); }
+    }
+  }, 1200);
 }
 
 function hydrateFieldsFromState(){
@@ -1041,37 +1504,56 @@ function hydrateFieldsFromState(){
   $('pPayNote').value= st.profile.payNote || '';
 }
 
-async function onLoggedIn(){
-  var s = await sb.auth.getSession();
-  if(!s || !s.data.session) return;
-  currentUser = s.data.session.user;
-  
-  var cloudData = await pullFromCloud();
-  if(cloudData){
-    st = Object.assign({}, st, cloudData);
-    try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){}
-  } else {
-    await pushToCloud();
-  }
-
+function refreshAfterLogin(){
   hydrateFieldsFromState();
   applyTheme(); renderProfile(); renderAgenda(); renderTeam();
-  renderSvcs(); renderHome(); renderSubPerfil(); renderAccountStatus();
+  renderSvcs(); renderHome(); renderAccountStatus();
+  if(tab==='ganhos') renderDashboard();
   show('home');
 }
 
-async function boot(){
-  if(!initSupabase()) return;
-  var s = await sb.auth.getSession();
-  if(s && s.data.session){ 
-    await onLoggedIn(); 
-  } else { 
-    renderAccountStatus();
-    show('home'); 
+async function onLoggedIn(){
+  if(!currentUser) return { ok:false, msg:'Não autenticado' };
+
+  var cloudData;
+  try {
+    cloudData = await FB.data.pullAll();
+  } catch(e) {
+    console.error('pullAll', e);
+    return { ok:false, msg:'Erro ao ler dados da nuvem.' };
   }
 
-  sb.auth.onAuthStateChange(function(event, session){
-    if(event === 'SIGNED_OUT'){ currentUser = null; renderAccountStatus(); show('home'); }
+  var hasCloudData = !!(cloudData.profile.name
+    || cloudData.pros.length || cloudData.svcs.length
+    || cloudData.clients.length || cloudData.appts.length);
+
+  if(hasCloudData){
+    st.appts   = cloudData.appts;
+    st.pros    = cloudData.pros;
+    st.svcs    = cloudData.svcs;
+    st.clients = cloudData.clients;
+    Object.assign(st.profile, cloudData.profile);
+    Object.assign(st.theme,   cloudData.theme);
+    if(cloudData.sub && cloudData.sub.trialStart) st.sub.trialStart = cloudData.sub.trialStart;
+    try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){}
+  } else {
+    try { await FB.data.pushAll(st); } catch(e) { console.error(e); }
+  }
+
+  return { ok:true };
+}
+
+function bootFirebase(){
+  FB.auth.onChange(async function(user){
+    if(loggingIn) return;
+    currentUser = user;
+    if(user){
+      await onLoggedIn();
+      refreshAfterLogin();
+    } else {
+      renderAccountStatus();
+      show('home');
+    }
   });
 }
 
@@ -1085,121 +1567,78 @@ $('authCancel').onclick = function() {
   $('dlgAuth').close();
 };
 
-// BOTÃO PARA PULAR A SINCRONIZAÇÃO E ATIVAR LOCALMENTE
-$('authSkip').onclick = async function() {
-  var code = $('authCode').value.trim();
-  
-  if(!code) {
-    $('dlgAuth').close();
-    return;
-  }
-  
-  var errEl = $('authErr');
-  errEl.textContent = '';
-  
-  var v = validateLocal(code);
-  if(!v.ok) {
-    errEl.textContent = 'Erro no código: ' + v.msg;
-    return;
-  }
-  
-  st.redeemed.push(v.full);
-  st.sub.plan = v.plan;
-  st.sub.until = v.until;
-  save();
-  
+$('authSkip').onclick = function() {
   $('dlgAuth').close();
-  renderSubBanner(); renderSubPerfil(); renderAgenda(); renderClients(); renderTeam(); renderHome(); renderAccountStatus();
-  
-  alert('✅ Plano ' + v.plan + ' ativado localmente neste celular!');
 };
 
 $('authSubmit').onclick = async function() {
   var email = $('authEmail').value.trim();
   var pass = $('authPass').value;
-  var code = $('authCode').value.trim();
   var errEl = $('authErr');
-  
+
   errEl.textContent = '';
   if(!email || !pass) {
-    errEl.textContent = 'Preencha e-mail e senha para criar a conta.';
+    errEl.textContent = 'Preencha e-mail e senha.';
     return;
   }
   if(pass.length < 6) {
     errEl.textContent = 'A senha deve ter pelo menos 6 caracteres.';
     return;
   }
-
-  this.disabled = true;
-  this.textContent = 'Processando...';
-
-  var { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-  
-  if(error && error.message.includes('Invalid login credentials')) {
-    var resSignUp = await sb.auth.signUp({ email, password: pass });
-    if(resSignUp.error) {
-      errEl.textContent = resSignUp.error.message;
-      this.disabled = false;
-      this.textContent = 'Entrar e Sincronizar';
-      return;
-    }
-    if(resSignUp.data.user && !resSignUp.data.session) {
-      errEl.textContent = 'Conta criada. Verifique seu e-mail para confirmar e depois entre.';
-      this.disabled = false;
-      this.textContent = 'Entrar e Sincronizar';
-      return;
-    }
-    data = resSignUp.data;
-  } else if (error) {
-    errEl.textContent = error.message;
-    this.disabled = false;
-    this.textContent = 'Entrar e Sincronizar';
+  if(typeof FB === 'undefined') {
+    errEl.textContent = 'Firebase ainda carregando. Aguarde um instante.';
     return;
   }
 
-  currentUser = data.user || (data.session && data.session.user);
-  if(!currentUser) {
-    var s = await sb.auth.getSession();
-    currentUser = s.data.session.user;
-  }
+  this.disabled = true;
+  this.textContent = 'Processando...';
+  loggingIn = true;
 
-  if(code) {
-    var r = await activateCode(code);
-    if(!r.ok) {
-      errEl.textContent = 'Conta criada, mas o código é inválido: ' + r.msg;
-      this.disabled = false;
-      this.textContent = 'Entrar e Sincronizar';
+  try {
+    await FB.auth.signInOrCreate(email, pass);
+    currentUser = FB.user;
+    if(!currentUser) throw new Error('Não foi possível autenticar.');
+
+    var result = await onLoggedIn();
+    if(!result.ok){
+      errEl.textContent = result.msg || 'Erro ao sincronizar.';
       return;
     }
-  }
 
-  await onLoggedIn();
-  $('dlgAuth').close();
-  
-  this.disabled = false;
-  this.textContent = 'Entrar e Sincronizar';
-  $('authEmail').value = '';
-  $('authPass').value = '';
-  $('authCode').value = '';
-  
-  if(code) alert('✅ Conta sincronizada e código Pro ativado com sucesso!');
-  else alert('✅ Conta sincronizada com sucesso!');
+    refreshAfterLogin();
+    $('dlgAuth').close();
+    $('authEmail').value = '';
+    $('authPass').value = '';
+    alert('✅ Conta sincronizada com sucesso!');
+  } catch(err) {
+    errEl.textContent = err.message || 'Erro ao entrar. Tente novamente.';
+  } finally {
+    this.disabled = false;
+    this.textContent = 'Entrar e Sincronizar';
+    loggingIn = false;
+  }
 };
 
 $('accLogout').onclick = async function(){
   if(!confirm('Sair da conta? Seus dados continuarão salvos na nuvem.')) return;
-  await sb.auth.signOut();
-  currentUser = null;
-  renderAccountStatus();
-  show('home');
+  try { await FB.auth.signOut(); } catch(e) { console.error('signOut', e); }
 };
 
 /* ---------- Init ---------- */
 hydrateFieldsFromState();
-applyTheme();renderProfile();renderAgenda();renderTeam();renderSvcs();renderHome();renderSubPerfil();
-setInterval(function(){renderSubBanner();renderSubPerfil()},60000);
+applyTheme(); renderProfile(); renderAgenda(); renderTeam(); renderSvcs();
+renderHome(); renderAccountStatus(); renderDashboard();
 
-boot();
+setInterval(maybeShowCoffee, 60000);
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden) maybeShowCoffee();
+});
+
+if(typeof FB !== 'undefined') {
+  bootFirebase();
+} else {
+  window.addEventListener('fb-ready', bootFirebase, { once: true });
+}
 </script>
 </body>
 </html>
